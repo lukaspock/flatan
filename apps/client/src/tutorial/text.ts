@@ -82,7 +82,7 @@ const en = {
 
   'tut.fog.title': 'Fog of war',
   'tut.fog.body':
-    'You only see what your buildings, units and ships can see. Bright hexes are visible right now. Dim hexes are explored: you remember the land, but not what stands there. Pale ghosts show what you saw last, which may be outdated. Black means unexplored. The Bot\'s beacon is public, so you always know where it started.',
+    "You only see what your buildings, units and ships can see. Bright hexes are visible right now. Dim hexes are explored: you remember the land, but not what stands there. Pale ghosts show what you saw last, which may be outdated. Black means unexplored. The Bot's beacon is public, so you always know where it started.",
 
   'tut.roll.title': 'Roll the dice',
   'tut.roll.body':
@@ -119,7 +119,7 @@ const en = {
     'A 7 pays nobody. Instead everyone with more than {limit} cards loses half of them at random, and the player who rolled moves the robber. Roll the dice: this one will be a 7.',
   'tut.robber.title': 'Move the robber',
   'tut.robber.body':
-    'The robber blocks the hex it stands on. Click the glowing hex next to the Bot\'s settlements, then confirm: you steal one random card from the Bot.',
+    "The robber blocks the hex it stands on. Click the glowing hex next to the Bot's settlements, then confirm: you steal one random card from the Bot.",
 
   'tut.port.title': 'Make it a port city',
   'tut.port.body':
@@ -168,7 +168,7 @@ const en = {
 
   'tut.turnAfterLanding.title': 'Next turn',
   'tut.turnAfterLanding.body':
-    'End the turn and roll: an 11 pays your colony\'s ore hex. Your landed infantry can act now.',
+    "End the turn and roll: an 11 pays your colony's ore hex. Your landed infantry can act now.",
   'tut.forecast.title': 'Look before you strike',
   'tut.forecast.body':
     'Select your infantry, press Attack (or A) and click the red outpost. Before anything happens you see a forecast: both strengths, terrain and building bonuses and your chance to win.',
@@ -177,10 +177,10 @@ const en = {
     'Confirm with Attack now. Attack strength plus a die beats defence plus a die; a tie goes to the defender. If you win against a building, your troops take it over.',
   'tut.turnAfterConquest.title': 'Victory!',
   'tut.turnAfterConquest.body':
-    'The outpost is yours, and you gained a victory point. Fighting uses up a stack\'s movement, so end the turn and roll again before the troops act once more.',
+    "The outpost is yours, and you gained a victory point. Fighting uses up a stack's movement, so end the turn and roll again before the troops act once more.",
   'tut.pillage.title': 'Pillage a road',
   'tut.pillage.body':
-    'Your stack stands where enemy roads start. Select it and press Pillage road: roll a die, add your stack\'s supply and reach {threshold} to take the road over. A failure costs a unit.',
+    "Your stack stands where enemy roads start. Select it and press Pillage road: roll a die, add your stack's supply and reach {threshold} to take the road over. A failure costs a unit.",
   'tut.siege.title': 'Castles and siege engines',
   'tut.siege.body':
     'A castle has defence {defense}. Winning against it only kills defenders: it can be conquered only by an army with a siege engine, which hits buildings {mult} times as hard. Siege engines are built in cities.',
@@ -233,7 +233,8 @@ const de: Record<TutKey, string> = {
     'Jetzt nicht: Klicke zuerst im Tutorial-Kasten auf Weiter. Dieser Schritt wird nur erklärt.',
   'tut.reason.notNow':
     'Jetzt nicht: Bitte erledige zuerst das Markierte. (Mit Schritt überspringen im Tutorial-Kasten geht es weiter.)',
-  'tut.reason.bankRatio': 'In dieser Lektion tauschst du genau {n} Karten einer Sorte mit der Bank.',
+  'tut.reason.bankRatio':
+    'In dieser Lektion tauschst du genau {n} Karten einer Sorte mit der Bank.',
   'tut.reason.count': 'In dieser Lektion wirbst du genau {n} auf einmal an (mit dem Knopf +).',
 
   'tut.done.title': 'Tutorial geschafft!',

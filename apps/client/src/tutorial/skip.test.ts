@@ -8,7 +8,11 @@ const sync = (fn: () => void) => {
 
 describe('skipping', () => {
   it('skipping every step reaches the end', () => {
-    const s = new TutorialSession({ names: { me: 'You', bot: 'Bot' }, schedule: sync, botDelay: 0 });
+    const s = new TutorialSession({
+      names: { me: 'You', bot: 'Bot' },
+      schedule: sync,
+      botDelay: 0,
+    });
     const seen: string[] = [];
     for (let i = 0; i < 80 && !s.complete; i++) {
       const id = s.step?.id as string;

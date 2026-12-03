@@ -29,7 +29,8 @@ export function nextBotMove(state: GameState): BotMove | undefined {
     return {
       command: {
         type: 'setup:place',
-        edge: state.setup.lastVertex === layout.botBeacon ? layout.botBeaconRoad : layout.botSecondRoad,
+        edge:
+          state.setup.lastVertex === layout.botBeacon ? layout.botBeaconRoad : layout.botSecondRoad,
       },
     };
   }
@@ -43,7 +44,9 @@ export function nextBotMove(state: GameState): BotMove | undefined {
 }
 
 /** The Bot takes any offer: it first gets the cards it needs, then accepts. */
-export function botAnswerOffer(state: GameState): { state: GameState; command: Command } | undefined {
+export function botAnswerOffer(
+  state: GameState,
+): { state: GameState; command: Command } | undefined {
   const offer = state.tradeOffer;
   if (!offer || offer.from === BOT) return undefined;
   const bot = state.players.find((p) => p.id === BOT);
@@ -57,5 +60,8 @@ export function botAnswerOffer(state: GameState): { state: GameState; command: C
     ...state,
     players: state.players.map((p) => (p.id === BOT ? { ...p, hand: bagAdd(p.hand, missing) } : p)),
   };
-  return { state: stocked, command: { type: 'trade:accept', offerId: (offer as { id?: number }).id } };
+  return {
+    state: stocked,
+    command: { type: 'trade:accept', offerId: (offer as { id?: number }).id },
+  };
 }

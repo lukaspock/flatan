@@ -20,7 +20,10 @@ type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 // Default: same origin as the page (dev: Vite proxies /socket.io, Docker: the game server serves both).
 // For a split deployment (client on GitHub Pages, server elsewhere) set VITE_SERVER_URL at build time,
 // e.g. https://api.flatan.lukaspock.dev
-const serverUrl = ((import.meta.env.VITE_SERVER_URL as string | undefined) ?? '').replace(/\/+$/, '');
+const serverUrl = ((import.meta.env.VITE_SERVER_URL as string | undefined) ?? '').replace(
+  /\/+$/,
+  '',
+);
 export const socket: GameSocket = io(`${serverUrl}/game`, {
   autoConnect: false,
   reconnection: true,

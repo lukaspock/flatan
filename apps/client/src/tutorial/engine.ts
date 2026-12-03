@@ -67,7 +67,12 @@ export function expectedOf(step: Step, ctx: StepContext): Expected[] {
 }
 
 /** undefined = the command is what the step asks for; otherwise the reason it is refused. */
-export function judge(step: Step, ctx: StepContext, cursor: Cursor, command: Command): Refusal | undefined {
+export function judge(
+  step: Step,
+  ctx: StepContext,
+  cursor: Cursor,
+  command: Command,
+): Refusal | undefined {
   if (step.kind === 'explain') return { reason: 'tut.reason.explain' };
   const wanted = expectedOf(step, ctx)[cursor.progress];
   if (!wanted) return { reason: 'tut.reason.notNow' };

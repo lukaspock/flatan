@@ -478,7 +478,11 @@ export const STEPS: readonly Step[] = [
     }),
     rig: (state, command) =>
       command.type === 'attack'
-        ? rigOutcome(state, command, (after) => after.structures[command.targetVertex]?.owner === ME)
+        ? rigOutcome(
+            state,
+            command,
+            (after) => after.structures[command.targetVertex]?.owner === ME,
+          )
         : undefined,
   },
   {
@@ -523,7 +527,10 @@ export const STEPS: readonly Step[] = [
 ];
 
 function siegeParams() {
-  return { defense: balance.structures.castle.defense, mult: balance.units.siege.structureMult ?? 4 };
+  return {
+    defense: balance.structures.castle.defense,
+    mult: balance.units.siege.structureMult ?? 4,
+  };
 }
 
 export const STEP_COUNT = STEPS.length;

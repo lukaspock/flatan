@@ -126,7 +126,10 @@ export function Coach() {
         <section className="coach" role="region" aria-label={tt('tut.ui.coach')}>
           <div className="coach-top">
             <span className="coach-progress">
-              {tt('tut.ui.progress', { n: stepNumber({ index, progress: 0 }, stepCount), total: stepCount })}
+              {tt('tut.ui.progress', {
+                n: stepNumber({ index, progress: 0 }, stepCount),
+                total: stepCount,
+              })}
             </span>
             <div
               className="coach-bar"

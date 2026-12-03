@@ -61,7 +61,9 @@ describe('judge', () => {
     const loose: Step = {
       id: 'l',
       kind: 'do',
-      expect: () => [{ command: roll, accept: () => ({ reason: 'tut.reason.notNow', params: { n: 1 } }) }],
+      expect: () => [
+        { command: roll, accept: () => ({ reason: 'tut.reason.notNow', params: { n: 1 } }) },
+      ],
     };
     expect(judge(loose, ctx, START, roll)?.params).toEqual({ n: 1 });
   });

@@ -85,7 +85,13 @@ export const useTutorial = create<TutorialStore>((set, get) => {
       // the trade window belongs to the trade steps only; the attack keeps the forecast target
       if (!TRADE_STEPS.has(step?.id ?? '')) useGame.getState().setDrawer(null);
       if (step?.id !== 'attack') {
-        useGame.setState({ selection: null, pending: null, mode: null, target: null, moveUnits: null });
+        useGame.setState({
+          selection: null,
+          pending: null,
+          mode: null,
+          target: null,
+          moveUnits: null,
+        });
       }
     }
     set({

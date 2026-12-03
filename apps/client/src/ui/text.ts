@@ -255,7 +255,6 @@ const en = {
   'help.rules': 'Rules cheat sheet',
   'set.lang': 'Language',
 
-
   'rules.title': 'Rules cheat sheet',
   'rules.tab.costs': 'Costs',
   'rules.tab.units': 'Units',

@@ -282,7 +282,10 @@ export class BoardRenderer {
     const p = anyPos(id);
     const zoom = options.zoom ?? Math.max(this.camera.zoom, 0.9);
     // offsetY: screen pixels to show the target above the centre (room for a card below it)
-    this.setCamera({ x: p.x, y: p.y + (options.offsetY ?? 0) / zoom, zoom }, options.animate ?? true);
+    this.setCamera(
+      { x: p.x, y: p.y + (options.offsetY ?? 0) / zoom, zoom },
+      options.animate ?? true,
+    );
   }
 
   focusCapital(options: { animate?: boolean } = {}): void {
