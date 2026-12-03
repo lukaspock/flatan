@@ -69,6 +69,9 @@ const en = {
   'lobby.needCode': 'Please type the 6-character room code.',
   'net.connecting': 'Connecting to the server...',
   'net.lost': 'Connection lost. Trying to reconnect...',
+  'net.waking': 'The game server is waking up',
+  'net.wakingHint':
+    'The free server sleeps when nobody plays. The first start takes up to a minute. Waited {s} s so far.',
   'net.unreachable': 'Cannot reach the server at {origin}. Is it running?',
   'net.timeout': 'The server did not answer in time. Please try again.',
   'net.rejoinFailed': 'Your previous room is gone, so you are back at the start.',
@@ -114,6 +117,9 @@ const de: Record<StringKey, string> = {
   'lobby.needCode': 'Bitte gib den 6-stelligen Raum-Code ein.',
   'net.connecting': 'Verbinde mit dem Server ...',
   'net.lost': 'Verbindung verloren. Ich versuche es erneut ...',
+  'net.waking': 'Der Spielserver wacht gerade auf',
+  'net.wakingHint':
+    'Der kostenlose Server schläft, wenn niemand spielt. Der erste Start dauert bis zu einer Minute. Schon {s} s gewartet.',
   'net.unreachable': 'Der Server unter {origin} ist nicht erreichbar. Läuft er?',
   'net.timeout': 'Der Server hat nicht rechtzeitig geantwortet. Bitte versuche es noch einmal.',
   'net.rejoinFailed': 'Dein letzter Raum existiert nicht mehr, du bist wieder am Anfang.',

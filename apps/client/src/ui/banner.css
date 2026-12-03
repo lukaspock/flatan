@@ -9,3 +9,46 @@
   font-size: 0.85rem;
   opacity: 0.95;
 }
+
+/* "Server is waking up" card (free hosting plans sleep when idle). */
+.wakeup {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: rgb(10 20 30 / 0.55);
+}
+.wakeup-card {
+  max-width: 24rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 12px;
+  background: #1f2937;
+  color: #f3f4f6;
+  text-align: center;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+}
+.wakeup-card p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+.wakeup-spinner {
+  width: 2rem;
+  height: 2rem;
+  margin: 0 auto 0.75rem;
+  border: 3px solid rgb(255 255 255 / 0.25);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: wakeup-spin 1s linear infinite;
+}
+@keyframes wakeup-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wakeup-spinner {
+    animation: none;
+  }
+}

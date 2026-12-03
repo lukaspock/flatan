@@ -1,0 +1,19 @@
+# Render Blueprint (Dashboard: New > Blueprint > pick this repo).
+# Free plan: the service sleeps after ~15 min without traffic and wakes on the next request
+# (takes up to a minute; the client shows a 'server is waking up' screen). There is no disk on the
+# free plan, so rooms are lost when the service restarts. For a persistent disk use plan: starter
+# and add the `disk:` block from deploy/render.yaml.example.
+services:
+  - type: web
+    name: catan-seas
+    runtime: docker
+    plan: free
+    numInstances: 1 # single instance only: rooms live in memory
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: '3000'
+      - key: PUBLIC_ORIGIN
+        value: https://flatan.lukaspock.dev
+      - key: ADMIN_TOKEN
+        generateValue: true

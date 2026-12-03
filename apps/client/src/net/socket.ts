@@ -24,6 +24,9 @@ const serverUrl = ((import.meta.env.VITE_SERVER_URL as string | undefined) ?? ''
   /\/+$/,
   '',
 );
+// Wake a sleeping server (e.g. Render free plan) right when the page opens, before anyone clicks.
+if (serverUrl) void fetch(`${serverUrl}/healthz`, { mode: 'no-cors' }).catch(() => undefined);
+
 export const socket: GameSocket = io(`${serverUrl}/game`, {
   autoConnect: false,
   reconnection: true,
