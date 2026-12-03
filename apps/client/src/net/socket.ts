@@ -17,8 +17,11 @@ import { toastError, toastInfo } from '../store/toasts';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-// Same origin as the page: in dev Vite proxies /socket.io, in production the game server serves both.
-export const socket: GameSocket = io('/game', {
+// Default: same origin as the page (dev: Vite proxies /socket.io, Docker: the game server serves both).
+// For a split deployment (client on GitHub Pages, server elsewhere) set VITE_SERVER_URL at build time,
+// e.g. https://api.flatan.lukaspock.dev
+const serverUrl = ((import.meta.env.VITE_SERVER_URL as string | undefined) ?? '').replace(/\/+$/, '');
+export const socket: GameSocket = io(`${serverUrl}/game`, {
   autoConnect: false,
   reconnection: true,
   reconnectionDelay: 500,
