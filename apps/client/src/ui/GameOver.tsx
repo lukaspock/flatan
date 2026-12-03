@@ -25,7 +25,7 @@ export function GameOver() {
           {standings.map((p, i) => (
             <li key={p.id} className={p.id === view.winner ? 'winner' : ''}>
               <span className="rank">{i + 1}</span>
-              <Marker colour={p.colour} size="sm" />
+              <Marker colour={p.colour} name={p.name} size="sm" />
               <span className="score-name">
                 {p.name}
                 {p.id === view.me && <span className="tag">{t('ui.you')}</span>}

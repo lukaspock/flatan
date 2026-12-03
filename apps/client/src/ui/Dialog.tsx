@@ -7,16 +7,21 @@ export function Dialog({
   onClose,
   children,
   wide,
+  className,
 }: {
   titleId: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    box.current?.querySelector<HTMLElement>('button.primary, button')?.focus();
+    (
+      box.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+      box.current?.querySelector<HTMLElement>('button.primary, button')
+    )?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -24,7 +29,7 @@ export function Dialog({
       } else if (e.key === 'Tab' && box.current) {
         // keep Tab inside the dialog
         const items = [
-          ...box.current.querySelectorAll<HTMLElement>('button, [href], input'),
+          ...box.current.querySelectorAll<HTMLElement>('button, [href], input, select'),
         ].filter((el) => !el.hasAttribute('disabled'));
         const first = items[0];
         const last = items[items.length - 1];
@@ -48,7 +53,7 @@ export function Dialog({
     <div className="modal-backdrop">
       <div
         ref={box}
-        className={`modal help-modal${wide ? ' help-wide' : ''}`}
+        className={`modal help-modal${wide ? ' help-wide' : ''}${className ? ` ${className}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

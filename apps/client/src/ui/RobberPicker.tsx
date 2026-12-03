@@ -41,7 +41,7 @@ export function RobberPicker() {
               disabled={inFlight > 0}
               onClick={() => void send({ type: 'robber:move', hex, victim: p.id })}
             >
-              <Marker colour={p.colour} size="sm" />
+              <Marker colour={p.colour} name={p.name} size="sm" />
               <span>{p.name}</span>
               <span className="muted small">{t('robber.victimCards', { n: p.cardCount })}</span>
             </button>

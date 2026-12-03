@@ -99,13 +99,15 @@ test('two players: lobby, setup, roll, build, end turn, reload and reconnect', a
   await a.goto('/');
   await nameField(a, 'Alice');
   await a.getByRole('button', { name: 'Create room' }).click();
+  await a.getByRole('button', { name: 'Open room' }).click();
   const code = (await a.locator('.code').first().innerText()).trim();
   expect(code).toMatch(/^[A-Z2-9]{6}$/);
 
   await b.goto('/');
   await nameField(b, 'Bob');
-  await b.getByLabel('Room code').fill(code);
   await b.getByRole('button', { name: 'Join room' }).click();
+  await b.getByLabel('Room code').fill(code);
+  await b.getByRole('button', { name: 'Join now' }).click();
   await expect(b.locator('.players')).toContainText('Alice');
   await expect(a.locator('.players')).toContainText('Bob');
 

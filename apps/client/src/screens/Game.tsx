@@ -33,6 +33,7 @@ export function Game() {
       <div className="game-main">
         <aside className="game-left">
           <Scoreboard />
+          <LogDock />
         </aside>
         <div className="game-board" id="board" tabIndex={-1} aria-label={t('board.label')}>
           <BoardSlot />
@@ -41,7 +42,6 @@ export function Game() {
         </div>
         <aside className="game-right">
           <ActionBar />
-          <LogDock />
         </aside>
       </div>
       <HandBar />

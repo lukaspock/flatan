@@ -46,7 +46,7 @@ export function fill(text: string, params: Record<string, string | number>): str
 }
 
 const en = {
-  'app.title': 'Catan: Seas & Conquest',
+  'app.title': 'Flatan: Seas & Conquest',
   'lobby.name': 'Your name',
   'lobby.namePlaceholder': 'e.g. Captain Kim',
   'lobby.create': 'Create room',
@@ -94,7 +94,7 @@ const en = {
 export type StringKey = keyof typeof en;
 
 const de: Record<StringKey, string> = {
-  'app.title': 'Catan: Meere & Eroberung',
+  'app.title': 'Flatan: Meere & Eroberung',
   'lobby.name': 'Dein Name',
   'lobby.namePlaceholder': 'z. B. Kapitän Kim',
   'lobby.create': 'Raum erstellen',

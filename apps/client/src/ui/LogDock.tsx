@@ -1,5 +1,6 @@
 // Event log and chat. Only entries that are present in the view are shown (the server already
 // filtered them by fog). Chat messages arrive as log entries of kind "chat".
+// The dock lives in the left column and is collapsed by default (the choice is remembered).
 import { MAX_CHAT_LENGTH, type LogEntry } from '@catan/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../store/game';
@@ -9,6 +10,15 @@ import { t } from './text';
 import { translateServerText as tr } from '../i18n.serverText';
 
 const isChat = (e: LogEntry) => e.kind === 'chat';
+const OPEN_KEY = 'catan.logOpen';
+
+function readOpen(): boolean {
+  try {
+    return localStorage.getItem(OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function Lines({ entries, empty }: { entries: LogEntry[]; empty: string }) {
   const end = useRef<HTMLLIElement>(null);
@@ -72,23 +82,73 @@ export function ChatBox() {
 }
 
 export function LogDock() {
+  const [open, setOpen] = useState(readOpen);
   const [tab, setTab] = useState<'log' | 'chat'>('log');
+  const log = useSession((s) => s.view?.log);
+  const chatCount = (log ?? []).filter(isChat).length;
+  const [seen, setSeen] = useState(chatCount); // messages already there when the page opened
+  const latest = [...(log ?? [])].reverse().find((e) => !isChat(e));
+
+  const unread = open && tab === 'chat' ? 0 : Math.max(0, chatCount - seen);
+
+  // Reading the chat marks it as seen; done in handlers so no effect is needed.
+  const markSeen = () => {
+    if (open && tab === 'chat') setSeen(chatCount);
+  };
+  const setOpenSaved = (next: boolean) => {
+    if (!next) markSeen();
+    setOpen(next);
+    try {
+      localStorage.setItem(OPEN_KEY, next ? '1' : '0');
+    } catch {
+      /* storage blocked: the choice just is not remembered */
+    }
+  };
+
   return (
-    <section className="panel logdock">
-      <div className="tabs" role="tablist">
-        {(['log', 'chat'] as const).map((id) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? 'is-active' : ''}
-            onClick={() => setTab(id)}
-          >
-            {t(`${id}.title`)}
-          </button>
-        ))}
+    <section className={`panel logdock ${open ? 'is-open' : 'is-closed'}`}>
+      <div className="logdock-head">
+        <div className="tabs" role="tablist">
+          {(['log', 'chat'] as const).map((id) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={open && tab === id}
+              className={open && tab === id ? 'is-active' : ''}
+              onClick={() => {
+                markSeen();
+                if (id === 'chat') setSeen(chatCount);
+                setTab(id);
+                setOpenSaved(true);
+              }}
+            >
+              {t(`${id}.title`)}
+              {id === 'chat' && unread > 0 && <span className="badge">{unread}</span>}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="icon-btn chevron"
+          aria-expanded={open}
+          aria-label={open ? t('log.collapse') : t('log.expand')}
+          title={open ? t('log.collapse') : t('log.expand')}
+          onClick={() => setOpenSaved(!open)}
+        />
       </div>
-      {tab === 'log' ? <EventLog /> : <ChatBox />}
+      {open ? (
+        tab === 'log' ? (
+          <EventLog />
+        ) : (
+          <ChatBox />
+        )
+      ) : (
+        latest && (
+          <button type="button" className="logdock-peek" onClick={() => setOpenSaved(true)}>
+            {tr(latest.text)}
+          </button>
+        )
+      )}
     </section>
   );
 }

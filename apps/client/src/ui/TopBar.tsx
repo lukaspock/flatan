@@ -27,7 +27,7 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-turn" data-testid="turn-owner">
-        {active && <Marker colour={active.colour} />}
+        {active && <Marker colour={active.colour} name={active.name} />}
         <div>
           <strong>
             {isMyTurn(view) ? t('top.yourTurn') : t('top.turnOf', { name: active?.name ?? '?' })}

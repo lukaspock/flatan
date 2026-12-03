@@ -3,6 +3,7 @@
 // Used in the lobby when creating a room and, for the host, while waiting for players
 // (wired to room:settings). The password can only be set when the room is created.
 import { DEFAULT_SETTINGS, settingsSchema, type Settings } from '@catan/shared';
+import { useId } from 'react';
 import { t } from './text';
 
 export interface SettingsDraft {
@@ -54,17 +55,74 @@ interface Props {
   readOnly?: boolean;
 }
 
+/** Number input with our own − / + buttons (the browser's tiny spinners are hidden in CSS). */
+function NumberField({
+  label,
+  hint,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (n: number) => void;
+}) {
+  const id = useId();
+  const clamp = (n: number) => Math.min(max, Math.max(min, n));
+  const step = (d: number) => onChange(clamp(value + d));
+  return (
+    <div className="field">
+      <span className="field-label" id={id}>
+        {label}
+      </span>
+      <div className="stepper-input">
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`${label} −`}
+          disabled={value <= min}
+          onClick={() => step(-1)}
+        >
+          −
+        </button>
+        <input
+          type="number"
+          inputMode="numeric"
+          aria-labelledby={id}
+          min={min}
+          max={max}
+          value={value}
+          onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`${label} +`}
+          disabled={value >= max}
+          onClick={() => step(1)}
+        >
+          +
+        </button>
+      </div>
+      {hint && <span className="field-hint">{hint}</span>}
+    </div>
+  );
+}
+
 export function SettingsForm({ draft, onChange, passwordMode, hasPassword, readOnly }: Props) {
   const set = <K extends keyof SettingsDraft>(key: K, value: SettingsDraft[K]) =>
     onChange({ ...draft, [key]: value });
-  const num = (text: string) => (text === '' ? 0 : Number(text));
 
   return (
     <fieldset className="settings" disabled={readOnly}>
       <legend>{t('set.title')}</legend>
       <div className="settings-grid">
-        <label>
-          {t('set.maxPlayers')}
+        <label className="field">
+          <span className="field-label">{t('set.maxPlayers')}</span>
           <select
             value={draft.maxPlayers}
             onChange={(e) => set('maxPlayers', Number(e.target.value))}
@@ -76,38 +134,33 @@ export function SettingsForm({ draft, onChange, passwordMode, hasPassword, readO
             ))}
           </select>
         </label>
-        <label>
-          {t('set.vpTarget')}
-          <input
-            type="number"
-            min={3}
-            max={30}
-            value={draft.vpTarget}
-            onChange={(e) => set('vpTarget', num(e.target.value))}
-          />
-        </label>
-        <label>
-          {t('set.turnSeconds')}
-          <input
-            type="number"
-            min={0}
-            max={600}
-            value={draft.turnSeconds}
-            onChange={(e) => set('turnSeconds', num(e.target.value))}
-          />
-          <span className="small">{t('set.turnHint')}</span>
-        </label>
-        <label className="check">
+        <NumberField
+          label={t('set.vpTarget')}
+          value={draft.vpTarget}
+          min={3}
+          max={30}
+          onChange={(n) => set('vpTarget', n)}
+        />
+        <NumberField
+          label={t('set.turnSeconds')}
+          hint={t('set.turnHint')}
+          value={draft.turnSeconds}
+          min={0}
+          max={600}
+          onChange={(n) => set('turnSeconds', n)}
+        />
+        <label className="check-field">
           <input
             type="checkbox"
             checked={draft.fog}
             onChange={(e) => set('fog', e.target.checked)}
           />
+          <span className="check-box" aria-hidden />
           {t('set.fog')}
         </label>
         {passwordMode === 'edit' ? (
-          <label>
-            {t('set.password')}
+          <label className="field wide">
+            <span className="field-label">{t('set.password')}</span>
             <input
               type="password"
               autoComplete="new-password"

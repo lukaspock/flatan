@@ -1,9 +1,43 @@
-# Catan: Seas & Conquest
+# Flatan: Seas & Conquest
 
-Browser-based multiplayer strategy game inspired by Catan: archipelago map, ships, armies, fog of
-war. See [Plan.md](Plan.md) for the full specification. Current state: **M0 to M8 implemented**
-(rules, archipelago map, fog, land and sea war, rooms, Docker, bots, polish). The UI is available in
-English and German; a short German guide for friends is in [docs/PLAYING.md](docs/PLAYING.md).
+**Play it now: [flatan.lukaspock.dev](https://flatan.lukaspock.dev)**
+
+![Flatan demo: landing page, creating a room, the game screen](docs/screenshots/demo.gif)
+
+Flatan is a browser-based multiplayer strategy game inspired by Catan: a procedurally generated
+archipelago, ships and armies, fog of war and the classic build-trade-expand loop. No installation,
+no account: open the link, type a name and play.
+
+## Play online with friends
+
+The game is live at **[flatan.lukaspock.dev](https://flatan.lukaspock.dev)**.
+
+1. Open the page, type your name and press **Create room**. Pick the rules (players, victory
+   points, turn timer, fog of war, optional password) and press **Open room**.
+2. Send the invite link (or the 6 character room code) to your friends. They press **Join room**,
+   type the code and are in. Up to 8 players; a solo start works too.
+3. The host presses **Start game**. If you have never played, the **Tutorial** on the start page
+   walks you through every rule in about 5 minutes, offline and without a room.
+
+The UI is available in English and German (language switcher in the top right).
+
+> **Cold start:** the game server is hosted on [Render](https://render.com) on the free plan, which
+> puts the service to sleep after about 15 minutes without traffic. The first visit after a pause
+> therefore takes up to a minute while the server wakes up (the page shows a "server is waking up"
+> screen and connects on its own). Rooms live in memory, so a room is gone when the server restarts or
+> goes back to sleep; start the game right after everybody has joined.
+
+## Screenshots
+
+| Start page                                   | Create a room                                          |
+| -------------------------------------------- | ------------------------------------------------------ |
+| ![Start page](docs/screenshots/landing.png)  | ![Create room popup](docs/screenshots/create-room.png) |
+| **Lobby** with invite link and live settings | **Game screen** with board, actions and hand           |
+| ![Lobby](docs/screenshots/lobby.png)         | ![Game screen](docs/screenshots/game.png)              |
+
+See [Plan.md](Plan.md) for the full specification. Current state: **M0 to M8 implemented** (rules,
+archipelago map, fog, land and sea war, rooms, Docker, bots, polish). A short German guide for friends
+is in [docs/PLAYING.md](docs/PLAYING.md).
 
 ## Requirements
 

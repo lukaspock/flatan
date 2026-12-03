@@ -19,7 +19,7 @@ export function Scoreboard() {
               className={`score-row ${active ? 'active' : ''} ${p.connected ? '' : 'offline'}`}
               aria-current={active ? 'true' : undefined}
             >
-              <Marker colour={p.colour} />
+              <Marker colour={p.colour} name={p.name} />
               <span className="score-name">
                 {p.name}
                 {p.id === view.me && <span className="tag">{t('ui.you')}</span>}

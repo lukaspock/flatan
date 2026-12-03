@@ -4,6 +4,7 @@ import type { LegalAction } from '@catan/shared';
 import { useGame, pendingWhat } from '../store/game';
 import { useSession } from '../store/session';
 import { BuildMenu } from './BuildMenu';
+import { InfoTip } from './InfoTip';
 import {
   actionsFor,
   activePlayerOf,
@@ -64,7 +65,10 @@ export function ActionBar() {
 
   return (
     <section className="panel actionbar" aria-label={t('act.title')}>
-      <h2>{t('act.title')}</h2>
+      <header className="panel-head">
+        <h2>{t('act.title')}</h2>
+        <InfoTip text={t('tip.actions')} />
+      </header>
 
       <div className="turn-buttons">
         <button
@@ -84,7 +88,11 @@ export function ActionBar() {
         </button>
       </div>
 
-      {status && <p className="hint">{status}</p>}
+      {status && (
+        <p className="status" role="status">
+          {status}
+        </p>
+      )}
 
       {pending && (
         <div className="placing" role="status">
@@ -120,7 +128,12 @@ export function ActionBar() {
               )}
             </>
           ) : (
-            !setupStep && <p className="hint">{t('act.nothingSelected')}</p>
+            !setupStep && (
+              <div className="empty-ctx">
+                <span>{t('act.noSelection')}</span>
+                <InfoTip text={t('act.nothingSelected')} />
+              </div>
+            )
           )}
         </div>
       )}

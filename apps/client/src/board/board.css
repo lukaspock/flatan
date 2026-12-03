@@ -20,9 +20,12 @@
   gap: 6px;
 }
 .board-controls button {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(20, 17, 13, 0.82);
   color: #fdf6e3;

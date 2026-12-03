@@ -18,7 +18,7 @@ async function main() {
   const server = await createServer({ ...env, deps: { repository } });
   const port = await server.listen();
 
-  console.log(`\nCatan: Seas & Conquest server is running.`);
+  console.log(`\nFlatan: Seas & Conquest server is running.`);
   console.log(`  This computer:  http://localhost:${port}`);
   for (const ip of lanAddresses()) console.log(`  On your network: http://${ip}:${port}`);
   if (env.PUBLIC_ORIGIN) console.log(`  Public address:  ${env.PUBLIC_ORIGIN}`);

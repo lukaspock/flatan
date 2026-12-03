@@ -12,8 +12,8 @@
   padding: 0.8rem 1rem 0.7rem;
   background: #fff7e0;
   color: #2a2418;
-  border: 2px solid var(--accent);
-  border-radius: 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: 18px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   max-height: 55vh;
   overflow-y: auto;
@@ -86,15 +86,15 @@
   border: 3px solid var(--accent);
   border-radius: 10px;
   box-shadow:
-    0 0 0 4px rgba(232, 162, 28, 0.25),
-    0 0 18px rgba(232, 162, 28, 0.7);
+    0 0 0 4px rgba(47, 127, 181, 0.25),
+    0 0 18px rgba(47, 127, 181, 0.7);
   animation: coach-pulse 1.6s ease-in-out infinite;
 }
 @keyframes coach-pulse {
   50% {
     box-shadow:
-      0 0 0 9px rgba(232, 162, 28, 0.12),
-      0 0 26px rgba(232, 162, 28, 0.9);
+      0 0 0 9px rgba(47, 127, 181, 0.12),
+      0 0 26px rgba(47, 127, 181, 0.9);
   }
 }
 .tut-recap {

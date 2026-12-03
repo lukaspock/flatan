@@ -1,7 +1,7 @@
 // Build and upgrade menus (recruiting lives in StructurePanel). Costs come from config/balance.json (via derive.ts), never
 // from hard-coded numbers. Clicking an entry either acts on the current selection or waits for a
 // click on the map ("placing" mode, cancelled with Esc).
-import type { Bag } from '@catan/shared';
+import { RESOURCES, type Bag } from '@catan/shared';
 import { useGame, type Pending } from '../store/game';
 import { useSession } from '../store/session';
 import {
@@ -13,6 +13,8 @@ import {
   describeBag,
   type BuildItem,
 } from './derive';
+import { RES_EMOJI } from './emoji';
+import { InfoTip } from './InfoTip';
 import { t } from './text';
 
 interface EntryProps {
@@ -33,8 +35,18 @@ function Entry({ label, cost, enabled, reason, tip, onClick, active }: EntryProp
       title={enabled ? tip : reason}
       onClick={onClick}
     >
-      <span>{label}</span>
-      <span className="muted small">{describeBag(cost)}</span>
+      <span className="entry-label">{label}</span>
+      <span className="cost">
+        <span className="sr-only">{describeBag(cost)}</span>
+        <span aria-hidden className="cost-chips">
+          {RESOURCES.filter((r) => (cost[r] ?? 0) > 0).map((r) => (
+            <span key={r} className={`chip res-${r}`}>
+              <span className="chip-emoji">{RES_EMOJI[r]}</span>
+              {cost[r]}
+            </span>
+          ))}
+        </span>
+      </span>
     </button>
   );
 }
@@ -62,7 +74,19 @@ export function BuildMenu() {
 
   const group = (title: string, items: BuildItem[]) => (
     <div className="menu-group">
-      <h3>{title}</h3>
+      <div className="group-head">
+        <h3>{title}</h3>
+        <InfoTip label={title}>
+          <dl className="tip-list">
+            {items.map((item) => (
+              <div key={item.kind}>
+                <dt>{t(`menu.${item.kind}`)}</dt>
+                <dd>{t(`tip.build.${item.kind}`)}</dd>
+              </div>
+            ))}
+          </dl>
+        </InfoTip>
+      </div>
       <div className="menu-grid">
         {items.map((item) => (
           <Entry
@@ -84,7 +108,10 @@ export function BuildMenu() {
     <div className="build-menu">
       {group(t('menu.build'), BUILD_ITEMS)}
       {!ownStructure && group(t('menu.upgrade'), UPGRADE_ITEMS)}
-      <p className="hint">{t('menu.recruitHint')}</p>
+      <div className="menu-foot">
+        <span>{t('menu.recruit')}</span>
+        <InfoTip text={t('menu.recruitHint')} />
+      </div>
     </div>
   );
 }

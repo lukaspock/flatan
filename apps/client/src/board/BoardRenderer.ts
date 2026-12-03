@@ -102,6 +102,7 @@ export class BoardRenderer {
   private parchment?: TilingSprite;
   private terrainLayer = new Container();
   private fogLayer = new Container();
+  private roadOutlineLayer = new Container();
   private roadLayer = new Container();
   private ghostLayer = new Container();
   private structureLayer = new Container();
@@ -118,6 +119,7 @@ export class BoardRenderer {
   private tiles: Registry = new Map();
   private fogTiles: Registry = new Map();
   private roads: Registry = new Map();
+  private roadOutlines: Registry = new Map();
   private ghosts: Registry = new Map();
   private structures: Registry = new Map();
   private stacks: Registry = new Map();
@@ -221,6 +223,7 @@ export class BoardRenderer {
       this.parchment,
       this.terrainLayer,
       this.fogLayer,
+      this.roadOutlineLayer,
       this.roadLayer,
       this.ghostLayer,
       this.structureLayer,
@@ -401,12 +404,27 @@ export class BoardRenderer {
         40,
         () => {
           const g = new Graphics();
-          drawRoad(g, seg, info.colour);
+          drawRoad(g, seg, info.colour, 'fill');
+          return g;
+        },
+      );
+      this.upsert(
+        this.roadOutlines,
+        this.roadOutlineLayer,
+        id,
+        'outline',
+        seg.mid.x,
+        seg.mid.y,
+        40,
+        () => {
+          const g = new Graphics();
+          drawRoad(g, seg, info.colour, 'outline');
           return g;
         },
       );
     }
     this.prune(this.roads, roadWanted);
+    this.prune(this.roadOutlines, roadWanted);
 
     // --- structures (+ owner labels for cities/castles)
     const structWanted = new Set<string>();
@@ -643,6 +661,7 @@ export class BoardRenderer {
       this.tiles,
       this.fogTiles,
       this.roads,
+      this.roadOutlines,
       this.ghosts,
       this.structures,
       this.stacks,

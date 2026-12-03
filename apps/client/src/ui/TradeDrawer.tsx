@@ -28,7 +28,7 @@ export function OfferCard({ offer, compact = false }: { offer: TradeOffer; compa
   return (
     <div className={`offer ${compact ? 'offer-compact' : ''}`} data-testid="offer">
       <div className="offer-text">
-        {from && <Marker colour={from.colour} size="sm" />}
+        {from && <Marker colour={from.colour} name={from.name} size="sm" />}
         <span>
           <strong>{t('trade.openFrom', { name: mine ? t('ui.you') : (from?.name ?? '?') })}</strong>{' '}
           {describeBag(offer.give)} {t('trade.wants')} {describeBag(offer.get)}

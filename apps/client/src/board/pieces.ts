@@ -66,27 +66,40 @@ export function drawMarker(
 
 // ---------- roads ----------
 
-/** Plank road along an edge segment. Drawn in world coordinates (anchor at 0,0). */
-export function drawRoad(g: Graphics, seg: Segment, colour: number): void {
+/**
+ * Plank road along an edge segment, drawn corner to corner so neighbouring roads join without a
+ * gap. Drawn in world coordinates (anchor at 0,0). The outline can be drawn separately
+ * ('outline') on a layer below all road fills, so one road's outline never cuts into the colour of
+ * the road it meets; 'all' draws both (used for ghost roads).
+ */
+export function drawRoad(
+  g: Graphics,
+  seg: Segment,
+  colour: number,
+  part: 'all' | 'outline' | 'fill' = 'all',
+): void {
   const ux = Math.cos(seg.angle);
   const uy = Math.sin(seg.angle);
-  const inset = 8.5;
-  const ax = seg.a.x + ux * inset;
-  const ay = seg.a.y + uy * inset;
-  const bx = seg.b.x - ux * inset;
-  const by = seg.b.y - uy * inset;
-  g.moveTo(ax, ay).lineTo(bx, by).stroke({ color: OUTLINE, width: 10.5, alpha: 0.85 });
-  g.moveTo(ax, ay).lineTo(bx, by).stroke({ color: colour, width: 7.5 });
-  g.moveTo(ax, ay).lineTo(bx, by).stroke({ color: 0xffffff, width: 1.6, alpha: 0.28 });
+  const { a, b } = seg;
+  if (part !== 'fill') {
+    g.moveTo(a.x, a.y)
+      .lineTo(b.x, b.y)
+      .stroke({ color: OUTLINE, width: 10.5, alpha: 0.85, cap: 'round' });
+  }
+  if (part === 'outline') return;
+  g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ color: colour, width: 7.5, cap: 'round' });
+  g.moveTo(a.x, a.y)
+    .lineTo(b.x, b.y)
+    .stroke({ color: 0xffffff, width: 1.6, alpha: 0.28, cap: 'round' });
   // plank seams: short ticks across the road
-  const len = Math.hypot(bx - ax, by - ay);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
   const planks = Math.max(2, Math.round(len / 9));
   const px = -uy * 3.7;
   const py = ux * 3.7;
   for (let i = 1; i < planks; i++) {
     const t = i / planks;
-    const x = ax + (bx - ax) * t;
-    const y = ay + (by - ay) * t;
+    const x = a.x + (b.x - a.x) * t;
+    const y = a.y + (b.y - a.y) * t;
     g.moveTo(x - px, y - py)
       .lineTo(x + px, y + py)
       .stroke({ color: shade(colour, 0.55), width: 1, alpha: 0.9 });
