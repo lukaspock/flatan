@@ -1,0 +1,61 @@
+{
+  "victoryPointsTarget": 12,
+  "turnSeconds": 90,
+  "discardThreshold": 7,
+  "bankRatio": 4,
+  "portRatio": 3,
+  "startKit": { "wood": 1, "brick": 1, "wool": 1, "grain": 1, "units": ["scout", "scoutShip"] },
+  "costs": {
+    "road": { "wood": 1, "brick": 1 },
+    "settlement": { "wood": 1, "brick": 1, "wool": 1, "grain": 1 },
+    "city": { "grain": 2, "ore": 3 },
+    "port": { "wood": 2, "brick": 1, "ore": 1 },
+    "castle": { "brick": 3, "ore": 3, "grain": 1 },
+    "scout": { "wool": 1, "grain": 1 },
+    "infantry": { "grain": 1, "wool": 1 },
+    "archer": { "wood": 2, "wool": 1 },
+    "cavalry": { "grain": 2, "wool": 1, "ore": 1 },
+    "siege": { "wood": 2, "brick": 1, "ore": 2 },
+    "scoutShip": { "wood": 1, "wool": 1 },
+    "tradeShip": { "wood": 2, "wool": 1, "brick": 1 },
+    "transport": { "wood": 3, "wool": 1 },
+    "frigate": { "wood": 2, "wool": 1, "ore": 1 },
+    "galleon": { "wood": 3, "wool": 2, "ore": 3 }
+  },
+  "units": {
+    "scout": { "atk": 0, "def": 1, "mp": 4, "vision": 3, "supply": 1 },
+    "infantry": { "atk": 2, "def": 2, "mp": 2, "vision": 2, "supply": 1 },
+    "archer": { "atk": 3, "def": 1, "mp": 2, "vision": 2, "supply": 1 },
+    "cavalry": { "atk": 4, "def": 1, "mp": 4, "vision": 2, "supply": 2 },
+    "siege": { "atk": 1, "def": 0, "mp": 1, "vision": 2, "supply": 2, "structureMult": 4 },
+    "scoutShip": { "atk": 0, "def": 1, "mp": 8, "vision": 4 },
+    "tradeShip": { "atk": 0, "def": 1, "mp": 5, "vision": 2 },
+    "transport": { "atk": 0, "def": 1, "mp": 5, "vision": 2, "cargoSupply": 4 },
+    "frigate": { "atk": 3, "def": 2, "mp": 6, "vision": 2 },
+    "galleon": { "atk": 5, "def": 4, "mp": 4, "vision": 2 }
+  },
+  "structures": {
+    "settlement": { "defense": 1, "vision": 2, "supply": 3, "vp": 1 },
+    "city": { "defense": 2, "vision": 3, "supply": 5, "vp": 2 },
+    "port": { "visionBonus": 1, "fleetCap": 3 },
+    "castle": { "defense": 6, "vision": 4, "supplyBonus": 4, "vpBonus": 1 }
+  },
+  "combat": {
+    "loserLossRatio": 0.7,
+    "amphibiousMult": 0.75,
+    "pillageThreshold": 6,
+    "terrainBonus": { "hills": 1, "mountains": 2, "wood": 1 }
+  },
+  "map": {
+    "bySize": [
+      { "maxPlayers": 3, "radius": 8 },
+      { "maxPlayers": 4, "radius": 10 },
+      { "maxPlayers": 6, "radius": 12 },
+      { "maxPlayers": 8, "radius": 15 }
+    ],
+    "minSeaGap": 3,
+    "homeIslandHexes": [10, 14],
+    "neutralIslandHexes": [4, 12],
+    "neutralIslandsPerPlayer": 1.5
+  }
+}

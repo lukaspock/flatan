@@ -1,0 +1,202 @@
+// Core game data model (Plan section 9).
+// Rule of thumb: GameState is the server's secret truth. Clients only ever see PlayerView (view.ts).
+
+// ---------- Basic ids and resources ----------
+
+export type PlayerId = string;
+export type HexId = string; // "q,r"
+export type VertexId = string; // "q1,r1|q2,r2|q3,r3" (sorted)
+export type EdgeId = string; // "q1,r1|q2,r2" (sorted)
+
+export type Res = 'wood' | 'brick' | 'wool' | 'grain' | 'ore';
+export const RESOURCES: readonly Res[] = ['wood', 'brick', 'wool', 'grain', 'ore'];
+
+/** wood=forest, brick=hills, wool=pasture, grain=fields, ore=mountains */
+export type Terrain = Res | 'desert' | 'sea';
+export type Bag = Partial<Record<Res, number>>;
+
+// ---------- Map ----------
+
+/** island is the island index the hex belongs to; sea hexes use -1. */
+export interface Hex {
+  q: number;
+  r: number;
+  terrain: Terrain;
+  number?: number;
+  island: number;
+}
+
+/** One entry per player slot (index = player order). Output of mapgen. */
+export interface HomeIsland {
+  island: number;
+  hexes: HexId[];
+}
+
+/** What the server's mapgen returns and createInitialState consumes. */
+export interface MapResult {
+  hexes: Record<HexId, Hex>;
+  homeIslands: HomeIsland[];
+}
+
+// ---------- Pieces on the board ----------
+
+export type StructureKind = 'settlement' | 'city';
+export interface Structure {
+  owner: PlayerId;
+  kind: StructureKind;
+  port: boolean;
+  castle: boolean;
+  garrisonHeal?: boolean;
+}
+
+export type LandUnit = 'scout' | 'infantry' | 'archer' | 'cavalry' | 'siege';
+export type ShipUnit = 'scoutShip' | 'tradeShip' | 'transport' | 'frigate' | 'galleon';
+export type UnitType = LandUnit | ShipUnit;
+export const LAND_UNITS: readonly LandUnit[] = ['scout', 'infantry', 'archer', 'cavalry', 'siege'];
+export const SHIP_UNITS: readonly ShipUnit[] = [
+  'scoutShip',
+  'tradeShip',
+  'transport',
+  'frigate',
+  'galleon',
+];
+
+export type UnitCounts = Partial<Record<UnitType, number>>;
+
+export interface Stack {
+  id: string;
+  owner: PlayerId;
+  vertex: VertexId;
+  units: UnitCounts;
+  cargo?: Partial<Record<LandUnit, number>>;
+  mpLeft: number;
+  lastActedTurn: number;
+}
+
+export interface Road {
+  owner: PlayerId;
+}
+
+// ---------- Players and settings ----------
+
+export interface PlayerState {
+  id: PlayerId;
+  name: string;
+  colour: string;
+  hand: Bag;
+  connected: boolean;
+  idle: boolean;
+  homeIsland: number;
+}
+
+/** Game settings (no password: that is a room concern, see protocol.ts). */
+export interface Settings {
+  maxPlayers: number; // 2 to 8 (Plan 8.2)
+  seed?: number; // map and dice seed; chosen by the server when missing
+  vpTarget: number;
+  turnSeconds: number; // 0 = no timer
+  fog: boolean;
+}
+
+// ---------- Turn, trade, knowledge, log ----------
+
+export type TurnPhase = 'setup' | 'roll' | 'robber' | 'main' | 'ended';
+
+export interface TurnState {
+  /** Index into GameState.players of the active player. */
+  index: number;
+  phase: TurnPhase;
+  timerEndsAt?: number;
+  /** Turn counter, starts at 0. */
+  n: number;
+}
+
+export interface SetupState {
+  order: PlayerId[]; // snake order, e.g. A B C C B A
+  step: number; // index into order
+  sub: 'settlement' | 'road';
+  lastVertex?: VertexId;
+}
+
+export interface TradeOffer {
+  from: PlayerId;
+  give: Bag;
+  get: Bag;
+}
+
+export interface TradeRoute {
+  owner: PlayerId;
+  shipStack: string;
+  portA: VertexId;
+  portB: VertexId;
+}
+
+/** Last-seen snapshot of a structure the player cannot currently see. */
+export interface Ghost {
+  owner: PlayerId;
+  kind: StructureKind | 'road' | 'stack';
+  level: number;
+  seenAtRev: number;
+}
+
+export interface Knowledge {
+  explored: HexId[];
+  ghosts: Record<string, Ghost>; // keyed by vertex or edge id
+}
+
+export interface LogEntry {
+  id: number;
+  rev: number;
+  /** Short machine-readable kind, e.g. "roll", "build". */
+  kind: string;
+  /** Plain-language text shown to players. */
+  text: string;
+  actor?: PlayerId;
+  /** Where it happened (hex/vertex/edge ids). Used to hide entries from players who cannot see it. */
+  at?: string[];
+  /** Everyone may read it regardless of vision (dice, trades, winner...). */
+  public: boolean;
+}
+
+/** What a handler reports; applyCommand turns these into LogEntry rows. */
+export interface GameEvent {
+  kind: string;
+  text: string;
+  actor?: PlayerId;
+  at?: string[];
+  public?: boolean;
+}
+
+export interface DiceRoll {
+  dice: [number, number];
+  total: number;
+}
+
+// ---------- The whole truth ----------
+
+export interface GameState {
+  id: string;
+  seed: number;
+  /** State of the seeded PRNG (mulberry32). Never touch directly: use ctx.rng in handlers. */
+  rngState: number;
+  rev: number;
+  settings: Settings;
+  players: PlayerState[];
+  turn: TurnState;
+  setup?: SetupState;
+  hexes: Record<HexId, Hex>;
+  robber: HexId;
+  structures: Record<VertexId, Structure>;
+  roads: Record<EdgeId, Road>;
+  stacks: Record<string, Stack>;
+  /** Each player's first starting settlement; public to everyone (Plan 7.3). */
+  beacons: Record<PlayerId, VertexId>;
+  lastRoll?: DiceRoll;
+  /** Players who still owe a discard after a 7 (robber.ts owns this). */
+  pendingDiscards?: Record<PlayerId, number>;
+  tradeOffer?: TradeOffer;
+  tradeRoutes: TradeRoute[];
+  knowledge: Record<PlayerId, Knowledge>;
+  log: LogEntry[];
+  winner?: PlayerId;
+}

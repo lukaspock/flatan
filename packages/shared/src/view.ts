@@ -1,0 +1,110 @@
+// PlayerView: the ONLY thing the server ever serialises to a client (Plan 7.5).
+// It is built from GameState by fog.buildView and must contain nothing the player may not know.
+//
+// Additive-friendly: fields are grouped by feature. Add new optional fields at the end of a group.
+import type {
+  Bag,
+  DiceRoll,
+  EdgeId,
+  Ghost,
+  HexId,
+  LogEntry,
+  PlayerId,
+  Road,
+  Settings,
+  Stack,
+  Structure,
+  Terrain,
+  TradeOffer,
+  TurnPhase,
+  VertexId,
+} from './types';
+
+// ---------- map knowledge ----------
+
+/** A hex this player has explored. Unexplored hexes are simply absent. */
+export interface ViewHex {
+  q: number;
+  r: number;
+  terrain: Terrain;
+  number?: number;
+  /** true = currently inside a vision radius (live). false = remembered (draw dimmed). */
+  visible: boolean;
+}
+
+// ---------- pieces ----------
+
+/** Live structure inside the player's vision. */
+export type ViewStructure = Structure;
+export type ViewRoad = Road;
+
+/** Enemy stacks hide mpLeft/lastActedTurn; own stacks include them. */
+export type ViewStack = Omit<Stack, 'mpLeft' | 'lastActedTurn'> & {
+  mpLeft?: number;
+  lastActedTurn?: number;
+};
+
+// ---------- players / turn ----------
+
+export interface PublicPlayer {
+  id: PlayerId;
+  name: string;
+  colour: string;
+  connected: boolean;
+  idle: boolean;
+  /** Public scoreboard victory points. */
+  vp: number;
+  /** Number of cards in hand. Never the breakdown (Plan 7.4). */
+  cardCount: number;
+}
+
+export interface TurnView {
+  activePlayer: PlayerId;
+  phase: TurnPhase;
+  n: number;
+  timerEndsAt?: number;
+  lastRoll?: DiceRoll;
+}
+
+export interface SetupView {
+  activePlayer: PlayerId;
+  sub: 'settlement' | 'road';
+  /** Only present while it is this player's own road step. */
+  lastVertex?: VertexId;
+}
+
+// ---------- the view ----------
+
+export interface PlayerView {
+  // identity and versioning
+  rev: number;
+  gameId: string;
+  me: PlayerId;
+  settings: Settings;
+
+  // players and turn
+  players: PublicPlayer[];
+  turn: TurnView;
+  setup?: SetupView;
+  winner?: PlayerId;
+
+  // own private data
+  hand: Bag;
+
+  // map knowledge (fog applied)
+  explored: Record<HexId, ViewHex>;
+  robber?: HexId; // only when its hex is visible
+  structures: Record<VertexId, ViewStructure>;
+  roads: Record<EdgeId, ViewRoad>;
+  stacks: Record<string, ViewStack>;
+  /** Last-seen snapshots of things outside current vision. Flagged stale in the UI. */
+  ghosts: Record<string, Ghost>;
+  /** Public: every player's first starting settlement (Plan 7.3). */
+  beacons: Record<PlayerId, VertexId>;
+
+  // trade
+  tradeOffer?: TradeOffer;
+
+  // log (already filtered to what this player may know)
+  log: LogEntry[];
+}
