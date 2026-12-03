@@ -1,7 +1,16 @@
 // Texture factory. Every tile / token texture is drawn ONCE with vector Graphics, baked to a
 // texture and then shared by all sprites, so 700+ hexes cost almost nothing per frame.
-import { Container, FillGradient, Graphics, Rectangle, Text, Texture } from 'pixi.js';
+import {
+  Container,
+  FillGradient,
+  Graphics,
+  GraphicsContext,
+  Rectangle,
+  Text,
+  Texture,
+} from 'pixi.js';
 import type { Renderer } from 'pixi.js';
+import { hexNeighbours, hexToPixel } from '@catan/shared';
 import type { Terrain } from '@catan/shared';
 import { HEX_SIZE } from './geometry';
 import { COLOURS, EMOJI_FONT, TERRAIN_STYLE, TEXT_FONT, seededRandom } from './palette';
@@ -21,6 +30,67 @@ export function hexPoints(cx: number, cy: number, r: number): number[] {
     pts.push(cx + r * Math.cos(a), cy + r * Math.sin(a));
   }
   return pts;
+}
+
+// ---------- shoreline foam ----------
+
+const foamCache = new Map<number, GraphicsContext>();
+
+/** Bit i is set when the i-th neighbour of a sea hex is land. */
+export function landMask(isLand: (dq: number, dr: number) => boolean): number {
+  let mask = 0;
+  hexNeighbours({ q: 0, r: 0 }).forEach((d, i) => {
+    if (isLand(d.q, d.r)) mask |= 1 << i;
+  });
+  return mask;
+}
+
+/** Shared vector context with wavy foam lines along every shore edge named in `mask`. */
+export function foamContext(mask: number): GraphicsContext {
+  const cached = foamCache.get(mask);
+  if (cached) return cached;
+  const g = new Graphics();
+  hexNeighbours({ q: 0, r: 0 }).forEach((d, i) => {
+    if (!(mask & (1 << i))) return;
+    const p = hexToPixel(d, S);
+    const len = Math.hypot(p.x, p.y);
+    const nx = p.x / len;
+    const ny = p.y / len;
+    const tx = -ny;
+    const ty = nx;
+    const rows: Array<[number, number, number]> = [
+      [1.5, 3, 0.55],
+      [5, 1.8, 0.3],
+      [8.5, 1.1, 0.16],
+    ];
+    for (const [off, width, alpha] of rows) {
+      const half = S * 0.5 - off * 0.55;
+      const mx = p.x / 2 - nx * off;
+      const my = p.y / 2 - ny * off;
+      g.moveTo(mx - tx * half, my - ty * half);
+      const bumps = 4;
+      for (let k = 0; k < bumps; k++) {
+        const a = -half + ((k + 0.5) * 2 * half) / bumps;
+        const b = -half + ((k + 1) * 2 * half) / bumps;
+        const bow = (k % 2 === 0 ? -1 : 1) * 2.2;
+        g.quadraticCurveTo(
+          mx + tx * a - nx * bow,
+          my + ty * a - ny * bow,
+          mx + tx * b,
+          my + ty * b,
+        );
+      }
+      g.stroke({ color: 0xffffff, alpha, width, cap: 'round' });
+    }
+  });
+  const ctx = g.context;
+  foamCache.set(mask, ctx);
+  return ctx;
+}
+
+export function destroyFoam(): void {
+  for (const ctx of foamCache.values()) ctx.destroy();
+  foamCache.clear();
 }
 
 export interface BoardTextures {
@@ -239,4 +309,5 @@ export function destroyTextures(tex: BoardTextures): void {
   for (const t of Object.values(tex.tokens)) t.destroy(true);
   tex.dim.destroy(true);
   tex.parchment.destroy(true);
+  destroyFoam();
 }

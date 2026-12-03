@@ -4,6 +4,7 @@ import type { PlayerView } from '@catan/shared';
 import type { BoardRenderer } from './BoardRenderer';
 import { miniToWorld, miniTransform, worldToMini, visibleWorldRect } from './camera';
 import { HEX_SIZE, hexPos, vertexPos } from './geometry';
+import { t } from '../i18n';
 import { TERRAIN_STYLE } from './palette';
 
 const SIZE = 168;
@@ -124,7 +125,7 @@ export function Minimap({ view, renderer }: { view: PlayerView; renderer: BoardR
       ref={canvasRef}
       className="board-minimap"
       style={{ width: SIZE, height: SIZE }}
-      aria-label="Minimap"
+      aria-label={t('minimap.label')}
       onPointerDown={(e) => {
         draggingRef.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);

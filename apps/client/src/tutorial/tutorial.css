@@ -1,0 +1,132 @@
+/* Tutorial coach: speech-bubble card, spotlight ring, small helpers. Motion respects
+   prefers-reduced-motion (see the global rule in ui/game.css, which also covers these). */
+.coach {
+  position: fixed;
+  z-index: 35;
+  left: 50%;
+  bottom: 5.4rem;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 1.5rem));
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem 0.7rem;
+  background: #fff7e0;
+  color: #2a2418;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.coach h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.coach p {
+  margin: 0;
+  line-height: 1.4;
+}
+.coach .muted,
+.coach .small {
+  color: #5c523c;
+}
+.coach-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+}
+.coach-progress {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.coach-bar {
+  flex: 1;
+  height: 6px;
+  background: #e5d9b8;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.coach-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.coach-try {
+  font-weight: 600;
+  color: #7a4d00;
+}
+.coach-buttons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.coach-buttons .link {
+  margin-left: auto;
+}
+.coach button.link {
+  background: none;
+  border: 0;
+  color: #7a4d00;
+  text-decoration: underline;
+  padding: 0.2rem 0.3rem;
+}
+.coach-peek {
+  position: fixed;
+  z-index: 35;
+  left: 50%;
+  bottom: 5.4rem;
+  transform: translateX(-50%);
+}
+.coach-spot {
+  position: fixed;
+  z-index: 34;
+  pointer-events: none;
+  border: 3px solid var(--accent);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 4px rgba(232, 162, 28, 0.25),
+    0 0 18px rgba(232, 162, 28, 0.7);
+  animation: coach-pulse 1.6s ease-in-out infinite;
+}
+@keyframes coach-pulse {
+  50% {
+    box-shadow:
+      0 0 0 9px rgba(232, 162, 28, 0.12),
+      0 0 26px rgba(232, 162, 28, 0.9);
+  }
+}
+.tut-recap {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.2rem;
+}
+.tut-offer-buttons,
+.help-menu {
+  display: grid;
+  gap: 0.5rem;
+}
+.tut-offer-buttons {
+  grid-template-columns: 1fr;
+}
+.lobby-top-tools {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .coach {
+    bottom: 4.6rem;
+    max-height: 50vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-spot {
+    animation: none;
+  }
+  .coach-bar span {
+    transition: none;
+  }
+}

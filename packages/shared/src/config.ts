@@ -43,7 +43,11 @@ export interface BalanceConfig {
     counters: Partial<Record<LandUnit, Partial<Record<LandUnit, number>>>>;
     largestArmy: { minSupply: number; vp: number };
     /** Master of the Seas: strictly the most warship value, at least `minValue` (Plan 8.11). */
-    masterOfTheSeas: { minValue: number; vp: number; warshipValue: Partial<Record<ShipUnit, number>> };
+    masterOfTheSeas: {
+      minValue: number;
+      vp: number;
+      warshipValue: Partial<Record<ShipUnit, number>>;
+    };
   };
   ships: {
     /** Movement points of one step over a sea edge. */

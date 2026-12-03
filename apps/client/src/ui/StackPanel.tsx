@@ -28,6 +28,7 @@ import {
 } from './moves';
 import { t } from './text';
 import { UnitIcon } from './UnitIcon';
+import { translateServerText as tr } from '../i18n.serverText';
 
 const entries = (units: UnitCounts | undefined) =>
   (Object.entries(units ?? {}) as Array<[UnitType, number]>).filter(([, n]) => n > 0);
@@ -224,7 +225,7 @@ function OwnStackActions({
           className={mode === 'move' ? 'is-active' : ''}
           aria-pressed={mode === 'move'}
           disabled={!canMove}
-          title={canMove ? undefined : t('stack.noMoves')}
+          title={canMove ? t('tip.move') : t('stack.noMoves')}
           onClick={() => setMode(mode === 'move' ? null : 'move')}
         >
           {t('stack.move')} <kbd>M</kbd>
@@ -233,7 +234,7 @@ function OwnStackActions({
           className={mode === 'attack' ? 'is-active' : ''}
           aria-pressed={mode === 'attack'}
           disabled={!hasTargets}
-          title={hasTargets ? undefined : t('stack.noTargets')}
+          title={hasTargets ? t('tip.attack') : t('stack.noTargets')}
           onClick={() => setMode(mode === 'attack' ? null : 'attack')}
         >
           {t('stack.attack')} <kbd>A</kbd>
@@ -266,7 +267,9 @@ function OwnStackActions({
             <button
               className="danger"
               disabled={!attackAction?.enabled || busy}
-              title={attackAction?.enabled ? undefined : attackAction?.reason}
+              title={
+                attackAction?.enabled ? undefined : attackAction?.reason && tr(attackAction.reason)
+              }
               onClick={() => {
                 if (!attackAction) return;
                 setTarget(null);
@@ -298,26 +301,28 @@ function OwnStackActions({
           <button
             key={a.command.type === 'load' ? a.command.shipId : a.label}
             disabled={!a.enabled || busy}
-            title={a.enabled ? undefined : a.reason}
+            title={a.enabled ? undefined : a.reason && tr(a.reason)}
             onClick={() => void send(a.command)}
           >
-            {a.label}
+            {tr(a.label)}
           </button>
         ))}
         {plan.colonize && (
           <button
             disabled={!plan.colonize.enabled || busy}
-            title={plan.colonize.enabled ? undefined : plan.colonize.reason}
+            title={
+              plan.colonize.enabled ? undefined : plan.colonize.reason && tr(plan.colonize.reason)
+            }
             onClick={() => plan.colonize && void send(plan.colonize.command)}
           >
-            {plan.colonize.label}
+            {tr(plan.colonize.label)}
           </button>
         )}
         {[...plan.pillages.entries()].map(([edge, a]) => (
           <button
             key={edge}
             disabled={!a.enabled || busy}
-            title={a.enabled ? undefined : a.reason}
+            title={a.enabled ? undefined : a.reason && tr(a.reason)}
             onClick={() => void send(a.command)}
           >
             {t('stack.pillage')}

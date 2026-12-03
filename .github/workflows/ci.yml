@@ -82,3 +82,17 @@ jobs:
         env:
           DATA_DIR: ${{ runner.temp }}/catan-data
           LOG_LEVEL: warn
+
+  sim:
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bot simulation (5 seeded 4-player games, in-process)
+        run: npm run sim -- --games 5 --players 4 --styles balanced,turtle,army --require-finish

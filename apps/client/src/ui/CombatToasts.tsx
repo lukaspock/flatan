@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from '../store/session';
 import { combatOutcome, isCombatToast, type CombatOutcome } from './combat';
 import { t } from './text';
+import { translateServerText as tr } from '../i18n.serverText';
 
 interface Item {
   id: number;
@@ -50,7 +51,7 @@ export function CombatToasts() {
           onClick={() => setItems((cur) => cur.filter((x) => x.id !== item.id))}
         >
           <strong>{t(`combat.${item.outcome}`)}</strong>
-          <span>{item.text}</span>
+          <span>{tr(item.text)}</span>
         </button>
       ))}
     </div>

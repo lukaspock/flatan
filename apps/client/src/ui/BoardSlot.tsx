@@ -8,6 +8,7 @@ import { Board } from '../board';
 import type { BoardHandleWithDebug, BoardHints } from '../board';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
+import { useTutorial } from '../tutorial/store';
 import { hintsForStack, planStack } from './moves';
 
 export function BoardSlot() {
@@ -17,6 +18,19 @@ export function BoardSlot() {
   const hover = useGame((s) => (selection?.kind === 'stack' ? s.hover : null));
 
   const handle = useRef<BoardHandleWithDebug | null>(null);
+
+  // Tutorial coach: the exact targets to click, and where the camera should look.
+  const lesson = useTutorial((s) => s.hints);
+  const lessonFocus = useTutorial((s) => s.focus);
+  useEffect(() => {
+    if (!lessonFocus) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    // keep the target clear of the coach card that sits at the bottom of the board
+    const card = document.querySelector('.coach')?.getBoundingClientRect().height ?? 0;
+    // vertices and edges are small: come closer so the glowing target is easy to hit
+    const zoom = lessonFocus.id.includes('|') ? 1.5 : 1;
+    handle.current?.focusOn(lessonFocus.id, { animate: !reduced, offsetY: card / 2, zoom });
+  }, [lessonFocus]);
   // Dev only: lets the harness / console move the camera (window.__board.current.focusOn(id)).
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __board?: unknown }).__board = handle;
@@ -29,6 +43,20 @@ export function BoardSlot() {
 
   const hints = useMemo<BoardHints>(() => {
     if (!view) return {};
+    if (lesson) {
+      // lesson steps light up only the spot to click (plus the selected stack's own reach)
+      const own = plan ? hintsForStack(view, plan, { mode, target, moveUnits }, hover) : {};
+      return {
+        ...own,
+        vertices: [...(own.vertices ?? []), ...(lesson.vertices ?? [])],
+        edges: [...(own.edges ?? []), ...(lesson.edges ?? [])],
+        hexes: [...(own.hexes ?? []), ...(lesson.hexes ?? [])],
+        stacks: [...(own.stacks ?? []), ...(lesson.stacks ?? [])],
+        attackVertices: [...(own.attackVertices ?? []), ...(lesson.attackVertices ?? [])],
+        pillageEdges: [...(own.pillageEdges ?? []), ...(lesson.pillageEdges ?? [])],
+        focusVertex: lesson.focusVertex ?? own.focusVertex,
+      };
+    }
     if (plan) return hintsForStack(view, plan, { mode, target, moveUnits }, hover);
     const vertices = new Set<string>();
     const edges = new Set<string>();
@@ -41,7 +69,7 @@ export function BoardSlot() {
       if (typeof c.hex === 'string') hexes.add(c.hex);
     }
     return { vertices: [...vertices], edges: [...edges], hexes: [...hexes] };
-  }, [view, selection, plan, mode, target, moveUnits, hover]);
+  }, [view, selection, plan, mode, target, moveUnits, hover, lesson]);
 
   if (!view) return null;
   return (

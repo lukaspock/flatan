@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useToasts } from '../store/toasts';
 
 export function Toasts() {
@@ -9,7 +10,7 @@ export function Toasts() {
           key={toast.id}
           className={`toast toast-${toast.kind}`}
           onClick={() => dismiss(toast.id)}
-          title="Click to dismiss"
+          title={t('toast.dismiss')}
         >
           {toast.text}
         </button>

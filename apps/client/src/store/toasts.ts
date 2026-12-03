@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { translateServerText as tr } from '../i18n.serverText';
 
 export interface Toast {
   id: number;
@@ -17,6 +18,7 @@ let nextId = 1;
 export const useToasts = create<ToastState>((set, get) => ({
   toasts: [],
   push: (kind, text) => {
+    text = tr(text);
     const id = nextId++;
     set((s) => ({ toasts: [...s.toasts.filter((t) => t.text !== text), { id, kind, text }] }));
     setTimeout(() => get().dismiss(id), 7000);

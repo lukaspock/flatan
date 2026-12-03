@@ -1,6 +1,6 @@
 // Panel for one of my settlements / cities: upgrades (city, port city, castle) and the recruit
 // menu. Entries that cannot be used show WHY in plain language instead of just being greyed out.
-import { balance, type PlayerView, type UnitType, type VertexId } from '@catan/shared';
+import { balance, type Bag, type PlayerView, type UnitType, type VertexId } from '@catan/shared';
 import { useState } from 'react';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
@@ -40,6 +40,18 @@ function MeterBar({ label, meter, hint }: { label: string; meter: Meter; hint: s
   );
 }
 
+const tipFor = (cost: Bag, text: string) => `${text} ${t('tip.cost', { cost: describeBag(cost) })}`;
+const tipRecruit = (unit: UnitType) => {
+  const u = balance.units[unit];
+  return t('tip.recruit', {
+    name: unitName(unit),
+    atk: u.atk,
+    def: u.def,
+    mp: u.mp,
+    supply: u.supply ?? u.cargoSupply ?? 0,
+  });
+};
+
 const statLine = (unit: UnitType) => {
   const u = balance.units[unit];
   return t('recruit.stats', { atk: u.atk, def: u.def, mp: u.mp });
@@ -56,7 +68,7 @@ function Upgrades({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
             <button
               className="menu-entry"
               disabled={!row.enabled || inFlight > 0}
-              title={row.reason}
+              title={row.reason ?? tipFor(row.cost, row.perk)}
               onClick={() => void send({ type: UPGRADE_COMMAND[row.kind], vertex })}
             >
               <span>
@@ -105,7 +117,7 @@ function Recruit({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
             <button
               className="menu-entry recruit-entry"
               disabled={!row.enabled || inFlight > 0}
-              title={row.reason}
+              title={row.reason ?? tipFor(row.cost, tipRecruit(row.unit))}
               onClick={() => void send({ type: 'recruit', vertex, unit: row.unit, count })}
             >
               <UnitIcon type={row.unit} colour={playerColour(view)} />

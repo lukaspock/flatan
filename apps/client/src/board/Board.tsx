@@ -5,6 +5,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { PlayerView } from '@catan/shared';
 import { BoardRenderer } from './BoardRenderer';
 import type { BenchmarkResult } from './BoardRenderer';
+import { t } from '../i18n';
 import { Minimap } from './Minimap';
 import type { BoardHandle, BoardHints, BoardSelection } from './types';
 import './board.css';
@@ -108,37 +109,37 @@ export const Board = forwardRef<BoardHandleWithDebug, BoardProps>(function Board
   return (
     <div className={`board-root${className ? ` ${className}` : ''}`}>
       <div ref={hostRef} className="board-host" />
-      {failed && <div className="board-error">The board could not start (WebGL unavailable?).</div>}
+      {failed && <div className="board-error">{t('board.error')}</div>}
       {renderer && showControls && (
         <div className="board-controls">
           <button
             type="button"
-            title="Focus on my capital"
-            aria-label="Focus on my capital"
+            title={t('board.focus')}
+            aria-label={t('board.focus')}
             onClick={() => renderer.focusCapital()}
           >
             ⌖
           </button>
           <button
             type="button"
-            title="Zoom in"
-            aria-label="Zoom in"
+            title={t('board.zoomIn')}
+            aria-label={t('board.zoomIn')}
             onClick={() => renderer.zoomBy(1.4)}
           >
             +
           </button>
           <button
             type="button"
-            title="Zoom out"
-            aria-label="Zoom out"
+            title={t('board.zoomOut')}
+            aria-label={t('board.zoomOut')}
             onClick={() => renderer.zoomBy(1 / 1.4)}
           >
             −
           </button>
           <button
             type="button"
-            title="Show everything explored"
-            aria-label="Show everything explored"
+            title={t('board.fit')}
+            aria-label={t('board.fit')}
             onClick={() => renderer.fitExplored()}
           >
             ⤢

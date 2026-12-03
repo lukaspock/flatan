@@ -32,7 +32,7 @@ export interface BoardHints {
 /** Imperative handle (use with a ref). */
 export interface BoardHandle {
   /** Smoothly centre the camera on a hex, vertex or edge id. */
-  focusOn(id: string, options?: { zoom?: number; animate?: boolean }): void;
+  focusOn(id: string, options?: { zoom?: number; animate?: boolean; offsetY?: number }): void;
   /** Centre on the player's capital (first beacon, else best own structure). */
   focusCapital(options?: { animate?: boolean }): void;
   /** Zoom in (factor > 1) or out (< 1) around the screen centre. */

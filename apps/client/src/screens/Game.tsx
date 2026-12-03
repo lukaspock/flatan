@@ -6,23 +6,35 @@ import { BoardSlot } from '../ui/BoardSlot';
 import { CombatToasts } from '../ui/CombatToasts';
 import { DiscardDialog } from '../ui/DiscardDialog';
 import { GameOver } from '../ui/GameOver';
+import { CheatSheet, HelpMenu } from '../ui/Help';
 import { HandBar } from '../ui/HandBar';
 import { LogDock } from '../ui/LogDock';
 import { Scoreboard } from '../ui/Scoreboard';
 import { OfferBanner, TradeDrawer } from '../ui/TradeDrawer';
 import { TopBar } from '../ui/TopBar';
+import { t } from '../ui/text';
 import '../ui/game.css';
 
 export function Game() {
   useShortcuts();
   return (
-    <main className="game-root">
+    <main className="game-root" id="main">
+      <a
+        className="skip-link"
+        href="#board"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('board')?.focus();
+        }}
+      >
+        {t('a11y.skipToBoard')}
+      </a>
       <TopBar />
       <div className="game-main">
         <aside className="game-left">
           <Scoreboard />
         </aside>
-        <div className="game-board">
+        <div className="game-board" id="board" tabIndex={-1} aria-label={t('board.label')}>
           <BoardSlot />
           <CombatToasts />
           <OfferBanner />
@@ -36,6 +48,8 @@ export function Game() {
       <TradeDrawer />
       <DiscardDialog />
       <GameOver />
+      <HelpMenu />
+      <CheatSheet />
     </main>
   );
 }

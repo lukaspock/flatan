@@ -20,16 +20,17 @@ interface EntryProps {
   cost: Bag;
   enabled: boolean;
   reason?: string;
+  tip: string;
   onClick: () => void;
   active?: boolean;
 }
 
-function Entry({ label, cost, enabled, reason, onClick, active }: EntryProps) {
+function Entry({ label, cost, enabled, reason, tip, onClick, active }: EntryProps) {
   return (
     <button
       className={`menu-entry ${active ? 'is-active' : ''}`}
       disabled={!enabled}
-      title={enabled ? undefined : reason}
+      title={enabled ? tip : reason}
       onClick={onClick}
     >
       <span>{label}</span>
@@ -70,6 +71,7 @@ export function BuildMenu() {
             cost={item.cost}
             enabled={canPay(item.cost) && inFlight === 0}
             reason={gateReason}
+            tip={`${t(`tip.build.${item.kind}`)} ${t('tip.cost', { cost: describeBag(item.cost) })}`}
             active={isActive(pending, item.kind)}
             onClick={() => chooseBuild(item)}
           />

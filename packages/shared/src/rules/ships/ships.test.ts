@@ -82,7 +82,10 @@ describe('shipyard (recruit)', () => {
     const ship = stackIn(state, (s) => (s.units.transport ?? 0) > 0);
     expect(berthsOf(state, A)).toContain(ship.vertex);
     expect(ship.mpLeft).toBe(0);
-    expect(state.players[0]?.hand).toMatchObject({ wood: 27, wool: 29 });
+    expect(state.players[0]?.hand).toMatchObject({
+      wood: 30 - (balance.costs.transport.wood ?? 0),
+      wool: 30 - (balance.costs.transport.wool ?? 0),
+    });
     // a second ship of the same kind joins the fleet on the same spot
     const again = applyOk(state, 'p1', {
       type: 'recruit',

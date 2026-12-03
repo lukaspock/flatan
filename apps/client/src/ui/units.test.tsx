@@ -122,7 +122,11 @@ describe('StackPanel in the action bar', () => {
     });
     render(<ActionBar />);
     expect(screen.getByTestId('forecast').textContent).toMatch(/to win/);
-    fireEvent.click(screen.getByRole('button', { name: /^Attack A$/ }));
+    // the mode button and the confirm button share a name: the confirm button is the red one
+    const confirm = screen
+      .getAllByRole('button', { name: /^Attack A$/ })
+      .find((b) => b.classList.contains('danger'));
+    fireEvent.click(confirm as HTMLElement);
     expect(sent[0]).toMatchObject({ type: 'attack', stackId: 's-cav' });
   });
 

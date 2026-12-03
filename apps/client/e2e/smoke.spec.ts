@@ -82,6 +82,9 @@ test('two players: lobby, setup, roll, build, end turn, reload and reconnect', a
 }) => {
   const ctxA = await browser.newContext();
   const ctxB = await browser.newContext();
+  // The first-run tutorial offer would cover the lobby: this test is not about it.
+  for (const ctx of [ctxA, ctxB])
+    await ctx.addInitScript(() => localStorage.setItem('catan.tutorial', 'never'));
   const a = await ctxA.newPage();
   const b = await ctxB.newPage();
   const errors: string[] = [];

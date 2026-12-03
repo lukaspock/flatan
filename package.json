@@ -21,6 +21,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "bots": "tsx scripts/bots.mjs",
+    "sim": "tsx scripts/sim.ts",
     "test:e2e": "node scripts/e2e.mjs"
   },
   "devDependencies": {

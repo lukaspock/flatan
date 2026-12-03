@@ -7,6 +7,7 @@ import { BuildMenu } from './BuildMenu';
 import {
   actionsFor,
   activePlayerOf,
+  bankRatioFor,
   canEndTurn,
   canRoll,
   isMySetupStep,
@@ -17,18 +18,26 @@ import { RobberPicker } from './RobberPicker';
 import { StackPanel } from './StackPanel';
 import { StructurePanel } from './StructurePanel';
 import { t } from './text';
+import { translateServerText as tr } from '../i18n.serverText';
 
 function ActionButton({ action, busy }: { action: LegalAction; busy: boolean }) {
   const send = useGame((s) => s.send);
   return (
     <button
       disabled={!action.enabled || busy}
-      title={action.enabled ? undefined : action.reason}
+      title={action.enabled ? undefined : action.reason && tr(action.reason)}
       onClick={() => void send(action.command)}
     >
-      {action.label}
+      {tr(action.label)}
     </button>
   );
+}
+
+/** Why Roll / End turn is greyed out right now, in plain words. */
+function turnHint(view: NonNullable<ReturnType<typeof useSession.getState>['view']>): string {
+  if (!isMyTurn(view)) return t('act.notYourTurn');
+  if (view.turn.phase === 'roll') return t('act.rollFirst');
+  return t('stack.cannotNow');
 }
 
 export function ActionBar() {
@@ -61,14 +70,14 @@ export function ActionBar() {
         <button
           className="primary"
           disabled={!rollable || busy}
-          title={rollable ? undefined : t('act.notYourTurn')}
+          title={rollable ? t('tip.roll') : turnHint(view)}
           onClick={() => void send({ type: 'turn:roll' })}
         >
           {t('act.roll')} <kbd>R</kbd>
         </button>
         <button
           disabled={!endable || busy}
-          title={endable ? undefined : t('act.notYourTurn')}
+          title={endable ? t('tip.end') : turnHint(view)}
           onClick={() => void send({ type: 'turn:end' })}
         >
           {t('act.end')} <kbd>E</kbd>
@@ -119,7 +128,11 @@ export function ActionBar() {
       {!setupStep && !robber && selection?.kind !== 'stack' && <BuildMenu />}
 
       {!setupStep && !view.winner && (
-        <button className="trade-open" onClick={() => setDrawer('trade')}>
+        <button
+          className="trade-open"
+          title={t('tip.trade', { ratio: bankRatioFor(view) })}
+          onClick={() => setDrawer('trade')}
+        >
           {t('act.trade')}
         </button>
       )}

@@ -66,9 +66,13 @@ export function isLandEdge(state: GameState, e: EdgeId): boolean {
   return hexesOfEdge(e).some((h) => isLandHex(state, h));
 }
 
-/** Ships use edges that touch at least one sea hex (Plan 8.7). */
+/**
+ * Ships use edges that touch at least one sea hex of the board (Plan 8.7). Hexes outside the map
+ * are not water to sail on: an edge made only of off-map hexes is never a sea edge, otherwise a
+ * ship could sail away from the board into nothing.
+ */
 export function isSeaEdge(state: GameState, e: EdgeId): boolean {
-  return hexesOfEdge(e).some((h) => !isLandHex(state, h));
+  return hexesOfEdge(e).some((h) => state.hexes[h] !== undefined && !isLandHex(state, h));
 }
 
 // ---------- structures and roads ----------

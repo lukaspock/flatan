@@ -2,9 +2,9 @@
 // Layers (bottom to top): parchment, terrain, fog, roads, ghosts, structures, robber, stacks,
 // labels, overlay (hints, hover, selection).
 import { Application, Container, Graphics, Sprite, Text, TilingSprite } from 'pixi.js';
-import { balance } from '@catan/shared';
+import { balance, parseHexId } from '@catan/shared';
 import type { PlayerView, UnitType } from '@catan/shared';
-import { buildTextures, destroyTextures, SEA_VARIANTS } from './art';
+import { buildTextures, destroyTextures, foamContext, landMask, SEA_VARIANTS } from './art';
 import type { BoardTextures } from './art';
 import {
   MAX_ZOOM,
@@ -33,7 +33,14 @@ import {
 import type { Rect } from './geometry';
 import { hitTest } from './hit';
 import type { HitContext, StackPoint } from './hit';
-import { COLOURS, TEXT_FONT, hashString, parseColour, shapeIndex } from './palette';
+import {
+  COLOURS,
+  TEXT_FONT,
+  hashString,
+  parseColour,
+  prefersReducedMotion,
+  shapeIndex,
+} from './palette';
 import {
   buildStackArt,
   drawEdgeHint,
@@ -261,7 +268,7 @@ export class BoardRenderer {
       { ...cam, zoom: clamp(cam.zoom, this.minZoom, MAX_ZOOM) },
       this.bounds,
     );
-    if (!animate || !this.ready) {
+    if (!animate || !this.ready || prefersReducedMotion()) {
       this.tween = undefined;
       this.camera = target;
       this.applyCamera();
@@ -271,12 +278,11 @@ export class BoardRenderer {
     }
   }
 
-  focusOn(id: string, options: { zoom?: number; animate?: boolean } = {}): void {
+  focusOn(id: string, options: { zoom?: number; animate?: boolean; offsetY?: number } = {}): void {
     const p = anyPos(id);
-    this.setCamera(
-      { x: p.x, y: p.y, zoom: options.zoom ?? Math.max(this.camera.zoom, 0.9) },
-      options.animate ?? true,
-    );
+    const zoom = options.zoom ?? Math.max(this.camera.zoom, 0.9);
+    // offsetY: screen pixels to show the target above the centre (room for a card below it)
+    this.setCamera({ x: p.x, y: p.y + (options.offsetY ?? 0) / zoom, zoom }, options.animate ?? true);
   }
 
   focusCapital(options: { animate?: boolean } = {}): void {
@@ -338,7 +344,15 @@ export class BoardRenderer {
     for (const [id, hex] of Object.entries(view.explored)) {
       hexWanted.add(id);
       const p = hexPos(id);
-      const sig = `${hex.terrain}|${hex.number ?? ''}`;
+      let foam = 0;
+      if (hex.terrain === 'sea') {
+        const c = parseHexId(id);
+        foam = landMask((dq, dr) => {
+          const n = view.explored[`${c.q + dq},${c.r + dr}`];
+          return !!n && n.terrain !== 'sea';
+        });
+      }
+      const sig = `${hex.terrain}|${hex.number ?? ''}|${foam}`;
       this.upsert(this.tiles, this.terrainLayer, id, sig, p.x, p.y, HEX_SIZE + 2, () => {
         const list = tex.tiles[hex.terrain];
         const variant =
@@ -346,6 +360,7 @@ export class BoardRenderer {
         const sprite = new Sprite(list[variant % list.length]);
         sprite.anchor.set(0.5);
         sprite.position.set(p.x, p.y);
+        if (foam) sprite.addChild(new Graphics(foamContext(foam)));
         if (hex.number && tex.tokens[hex.number]) {
           const token = new Sprite(tex.tokens[hex.number]);
           token.anchor.set(0.5);
@@ -1036,7 +1051,7 @@ export class BoardRenderer {
       else again = true;
       this.applyCameraNoRender();
     }
-    if (this.pulsing()) {
+    if (this.pulsing() && !prefersReducedMotion()) {
       const k = 0.5 + 0.5 * Math.sin(now / 280);
       this.hintG.alpha = 0.65 + 0.35 * k;
       this.selectG.alpha = 0.7 + 0.3 * k;

@@ -63,6 +63,7 @@ describe('legalActions', () => {
   it('recruit options follow structure level and affordability', () => {
     const s = game();
     s.structures[H] = { owner: 'a', kind: 'settlement', port: false, castle: false };
+    s.players[0]!.hand = { grain: 1, wool: 1 }; // infantry yes, archer (needs wood) no
     const opts = types(s, { kind: 'vertex', id: H }).filter((a) => a.command.type === 'recruit');
     expect(opts.map((a) => (a.command as { unit: string }).unit)).toEqual([
       'scout',

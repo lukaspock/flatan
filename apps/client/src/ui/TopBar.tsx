@@ -2,6 +2,8 @@
 import { useSession } from '../store/session';
 import { activePlayerOf, isMyTurn, meOf } from './derive';
 import { formatClock, useCountdown } from './hooks';
+import { HelpButtons } from './Help';
+import { LangSwitch } from './LangSwitch';
 import { Marker } from './Marker';
 import { t } from './text';
 
@@ -59,6 +61,11 @@ export function TopBar() {
       <div className="topbar-item" data-testid="my-vp">
         <span className="muted small">{t('top.vp')}</span>
         <strong>{t('top.vpOf', { vp: me?.vp ?? 0, target: view.settings.vpTarget })}</strong>
+      </div>
+
+      <div className="topbar-tools">
+        <LangSwitch />
+        <HelpButtons />
       </div>
     </header>
   );

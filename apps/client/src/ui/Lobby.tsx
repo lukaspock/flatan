@@ -6,6 +6,10 @@ import { joinRoom, leaveRoom, startGame } from '../net/socket';
 import { createRoomWithPassword, updateRoomSettings } from '../store/lobby';
 import { loadName, saveName, useSession } from '../store/session';
 import { toastError, toastInfo } from '../store/toasts';
+import { FirstRunOffer } from '../tutorial/FirstRunOffer';
+import { useTutorial } from '../tutorial/store';
+import { tt } from '../tutorial/text';
+import { LangSwitch } from './LangSwitch';
 import { SettingsForm, defaultDraft, draftFromSettings, draftToSettings } from './SettingsForm';
 import { t as ui } from './text';
 
@@ -19,10 +23,20 @@ const codeFromUrl = () =>
 
 export function Lobby() {
   const room = useSession((s) => s.room);
+  const startTutorial = useTutorial((s) => s.start);
   return (
     <main className="screen lobby">
-      <h1>{t('app.title')}</h1>
+      <div className="lobby-top">
+        <h1>{t('app.title')}</h1>
+        <div className="lobby-top-tools">
+          <button type="button" title={tt('tut.menu.hint')} onClick={startTutorial}>
+            {tt('tut.menu.button')}
+          </button>
+          <LangSwitch />
+        </div>
+      </div>
       {room ? <RoomView room={room} /> : <EntryForm />}
+      {!room && <FirstRunOffer />}
     </main>
   );
 }
@@ -62,6 +76,7 @@ function EntryForm() {
       <label>
         {t('lobby.name')}
         <input
+          id="lobby-name"
           value={name}
           maxLength={MAX_NAME_LENGTH}
           placeholder={t('lobby.namePlaceholder')}
@@ -121,7 +136,7 @@ function RoomView({ room }: { room: RoomInfo }) {
   return (
     <section className="card">
       <h2>
-        Room <span className="code">{room.code}</span>
+        {t('lobby.room')} <span className="code">{room.code}</span>
       </h2>
 
       <label>

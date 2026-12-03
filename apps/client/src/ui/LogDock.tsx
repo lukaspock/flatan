@@ -6,6 +6,7 @@ import { useGame } from '../store/game';
 import { useSession } from '../store/session';
 import { combatOutcome, isCombatEntry } from './combat';
 import { t } from './text';
+import { translateServerText as tr } from '../i18n.serverText';
 
 const isChat = (e: LogEntry) => e.kind === 'chat';
 
@@ -23,7 +24,7 @@ function Lines({ entries, empty }: { entries: LogEntry[]; empty: string }) {
           key={e.id}
           className={`log-${e.kind}${view && isCombatEntry(e) ? ` log-combat log-${combatOutcome(e, view)}` : ''}`}
         >
-          {e.text}
+          {tr(e.text)}
         </li>
       ))}
       <li ref={end} aria-hidden />

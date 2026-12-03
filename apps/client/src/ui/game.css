@@ -833,3 +833,157 @@ button.danger {
 .log-combat.log-lost {
   border-left-color: #ff5a4d;
 }
+
+/* ---- accessibility ---- */
+:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 100;
+  background: #ffd23f;
+  color: #1d1a16;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+.muted {
+  color: #b4c3d4; /* AA contrast on the dark panels */
+}
+button:disabled {
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- help, tutorial, language ---- */
+.app-root {
+  display: contents;
+}
+.topbar-tools {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+.help-buttons {
+  display: flex;
+  gap: 0.3rem;
+}
+.help-buttons button {
+  min-width: 2.2rem;
+  padding: 0.35rem 0.6rem;
+  font-weight: 700;
+}
+.lang-switch {
+  display: block;
+  flex: none;
+}
+.lang-switch select {
+  padding: 0.35rem 0.5rem;
+}
+.lobby-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.help-modal {
+  width: min(520px, 100%);
+}
+.help-modal.help-wide {
+  width: min(760px, 100%);
+}
+.tut-body {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  margin: 0.2rem 0 0.6rem;
+}
+.tut-dots {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.tut-dots span {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #3b4d63;
+}
+.tut-dots span.on {
+  background: #ffd23f;
+}
+.tut-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.rules-body {
+  overflow-x: auto;
+  max-height: 55vh;
+}
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-bottom: 0.8rem;
+}
+.rules-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 0.3rem 0;
+}
+.rules-table th,
+.rules-table td {
+  border-bottom: 1px solid #33455c;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+}
+.rules-list {
+  line-height: 1.5;
+  padding-left: 1.2rem;
+}
+.rules-keys {
+  display: grid;
+  gap: 0.4rem;
+}
+.rules-keys div {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+.rules-keys dt {
+  min-width: 3.5rem;
+}
+.rules-keys dd {
+  margin: 0;
+}

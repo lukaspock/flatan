@@ -29,6 +29,7 @@ import {
 } from '@catan/shared';
 import type { BoardHints } from '../board';
 import { t } from './text';
+import { translateServerText as tr } from '../i18n.serverText';
 
 /** What the player is about to do with the selected stack (keyboard M / A, or a panel button). */
 export type StackMode = 'move' | 'attack' | 'unload' | null;
@@ -283,7 +284,7 @@ export function resolveStackClick(
       ? { kind: 'select' }
       : action.enabled
         ? { kind: 'command', command }
-        : { kind: 'blocked', reason: action.reason ?? t('stack.cannotNow') };
+        : { kind: 'blocked', reason: action.reason ? tr(action.reason) : t('stack.cannotNow') };
 
   const attackAt = (vertex: VertexId): ClickIntent => {
     const action = plan.attacks.get(vertex);
