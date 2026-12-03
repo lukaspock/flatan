@@ -1,3 +1,4 @@
+import './banner.css';
 import { t } from '../i18n';
 import { useNet } from '../store/net';
 

@@ -1,0 +1,235 @@
+// Pure helpers that turn a PlayerView into the facts the UI needs. No React, no network.
+import {
+  LAND_UNITS,
+  RESOURCES,
+  SHIP_UNITS,
+  balance,
+  bagHas,
+  bagTotal,
+  legalActions,
+  verticesOfHex,
+  type Bag,
+  type Command,
+  type LegalAction,
+  type PlayerId,
+  type PlayerView,
+  type PublicPlayer,
+  type Res,
+  type Selection,
+  type UnitType,
+} from '@catan/shared';
+import { t } from './text';
+
+export const playerById = (view: PlayerView, id: PlayerId): PublicPlayer | undefined =>
+  view.players.find((p) => p.id === id);
+
+export const activePlayerOf = (view: PlayerView) => playerById(view, view.turn.activePlayer);
+export const meOf = (view: PlayerView) => playerById(view, view.me);
+export const isMyTurn = (view: PlayerView) => view.turn.activePlayer === view.me;
+
+export const canRoll = (view: PlayerView) =>
+  !view.winner && isMyTurn(view) && view.turn.phase === 'roll';
+export const canEndTurn = (view: PlayerView) =>
+  !view.winner && isMyTurn(view) && view.turn.phase === 'main';
+export const isRobberPhase = (view: PlayerView) =>
+  !view.winner && isMyTurn(view) && view.turn.phase === 'robber';
+export const isMySetupStep = (view: PlayerView) =>
+  !view.winner && view.setup !== undefined && view.setup.activePlayer === view.me;
+export const canBuildNow = (view: PlayerView) =>
+  !view.winner && isMyTurn(view) && view.turn.phase === 'main';
+
+export const handSize = (view: PlayerView) => bagTotal(view.hand);
+
+/** Cards a player would lose on a 7: half, rounded down, only above the threshold (Plan 8.3). */
+export function cardsLostOnSeven(cards: number): number {
+  return cards > balance.discardThreshold ? Math.floor(cards / 2) : 0;
+}
+
+/** Bank ratio from the view: 3:1 when I own a port city, else 4:1 (Plan 8.9). */
+export function bankRatioFor(view: PlayerView): number {
+  const hasPort = Object.values(view.structures).some((s) => s.owner === view.me && s.port);
+  return hasPort ? balance.portRatio : balance.bankRatio;
+}
+
+export const affordable = (view: PlayerView, cost: Bag) => bagHas(view.hand, cost);
+
+export function describeBag(bag: Bag): string {
+  const parts = RESOURCES.filter((r) => (bag[r] ?? 0) > 0).map((r) => `${bag[r]} ${resName(r)}`);
+  return parts.length > 0 ? parts.join(', ') : t('menu.free');
+}
+
+export const resName = (r: Res) => t(`res.${r}`);
+export const unitName = (u: UnitType) => t(`unit.${u}`);
+
+/** Players (other than me) who own a structure on one of the hex's corners. */
+export function victimsAtHex(view: PlayerView, hexId: string): PublicPlayer[] {
+  const owners = new Set<PlayerId>();
+  for (const v of verticesOfHex(hexId)) {
+    const s = view.structures[v];
+    if (s && s.owner !== view.me) owners.add(s.owner);
+  }
+  return view.players.filter((p) => owners.has(p.id) && p.cardCount > 0);
+}
+
+/** True when the hex is land the robber may be moved to as far as this client can tell. */
+export function isRobberTarget(view: PlayerView, hexId: string): boolean {
+  const hex = view.explored[hexId];
+  return !!hex && hex.terrain !== 'sea' && hexId !== view.robber;
+}
+
+// ---------- action lists ----------
+
+/** What a menu entry means: which command it sends for a given target. */
+export type BuildKind = 'road' | 'settlement' | 'city' | 'port' | 'castle';
+
+export interface BuildItem {
+  kind: BuildKind;
+  /** Selection kind it applies to. */
+  target: 'vertex' | 'edge';
+  cost: Bag;
+}
+
+export const BUILD_ITEMS: BuildItem[] = [
+  { kind: 'road', target: 'edge', cost: balance.costs.road },
+  { kind: 'settlement', target: 'vertex', cost: balance.costs.settlement },
+];
+export const UPGRADE_ITEMS: BuildItem[] = [
+  { kind: 'city', target: 'vertex', cost: balance.costs.city },
+  { kind: 'port', target: 'vertex', cost: balance.costs.port },
+  { kind: 'castle', target: 'vertex', cost: balance.costs.castle },
+];
+
+export function buildCommand(kind: BuildKind, id: string): Command {
+  switch (kind) {
+    case 'road':
+      return { type: 'build:road', edge: id };
+    case 'settlement':
+      return { type: 'build:settlement', vertex: id };
+    case 'city':
+      return { type: 'upgrade:city', vertex: id };
+    case 'port':
+      return { type: 'upgrade:port', vertex: id };
+    case 'castle':
+      return { type: 'upgrade:castle', vertex: id };
+  }
+}
+
+/** Units this player may recruit at a structure, by structure level and port (Plan 8.6). */
+export function recruitableAt(view: PlayerView, vertex: string): { unit: UnitType; cost: Bag }[] {
+  const s = view.structures[vertex];
+  if (!s || s.owner !== view.me) return [];
+  const out: UnitType[] = [];
+  for (const u of LAND_UNITS) {
+    const needsCity = u === 'cavalry' || u === 'siege';
+    if (!needsCity || s.kind === 'city') out.push(u);
+  }
+  if (s.port) {
+    for (const u of SHIP_UNITS) {
+      if (u !== 'galleon' || s.kind === 'city') out.push(u);
+    }
+  }
+  return out.map((unit) => ({ unit, cost: balance.costs[unit] }));
+}
+
+function labelWithCost(label: string, cost: Bag) {
+  return `${label} (${describeBag(cost)})`;
+}
+
+/**
+ * Actions for the current selection. Uses the shared legalActions() when it knows anything;
+ * otherwise falls back to "everything that fits the selection, enabled by affordability" so the
+ * UI stays usable while rules are still being written. The server re-validates every command.
+ */
+export function actionsFor(view: PlayerView, selection: Selection): LegalAction[] {
+  if (!selection) return [];
+  const fromRules = legalActions(view, selection);
+  if (fromRules.length > 0) return fromRules;
+  return fallbackActions(view, selection);
+}
+
+export function fallbackActions(view: PlayerView, selection: Selection): LegalAction[] {
+  if (!selection) return [];
+  const myTurnMain = canBuildNow(view);
+  const gate = (cost: Bag): { enabled: boolean; reason?: string } => {
+    if (!myTurnMain) return { enabled: false, reason: t('act.notYourTurn') };
+    if (!affordable(view, cost)) return { enabled: false, reason: t('act.needAffordable') };
+    return { enabled: true };
+  };
+  const out: LegalAction[] = [];
+
+  if (isMySetupStep(view) && (selection.kind === 'vertex' || selection.kind === 'edge')) {
+    const sub = view.setup?.sub;
+    if (sub === 'settlement' && selection.kind === 'vertex') {
+      out.push({
+        command: { type: 'setup:place', vertex: selection.id },
+        label: t('act.placeHere'),
+        enabled: true,
+      });
+    }
+    if (sub === 'road' && selection.kind === 'edge') {
+      out.push({
+        command: { type: 'setup:place', edge: selection.id },
+        label: t('act.placeHere'),
+        enabled: true,
+      });
+    }
+    return out;
+  }
+
+  if (selection.kind === 'edge') {
+    out.push({
+      command: { type: 'build:road', edge: selection.id },
+      label: labelWithCost(t('menu.road'), balance.costs.road),
+      ...gate(balance.costs.road),
+    });
+  }
+
+  if (selection.kind === 'vertex') {
+    const s = view.structures[selection.id];
+    if (!s) {
+      out.push({
+        command: { type: 'build:settlement', vertex: selection.id },
+        label: labelWithCost(t('menu.settlement'), balance.costs.settlement),
+        ...gate(balance.costs.settlement),
+      });
+    } else if (s.owner === view.me) {
+      if (s.kind === 'settlement') {
+        out.push({
+          command: { type: 'upgrade:city', vertex: selection.id },
+          label: labelWithCost(t('menu.city'), balance.costs.city),
+          ...gate(balance.costs.city),
+        });
+      }
+      if (!s.port) {
+        out.push({
+          command: { type: 'upgrade:port', vertex: selection.id },
+          label: labelWithCost(t('menu.port'), balance.costs.port),
+          ...gate(balance.costs.port),
+        });
+      }
+      if (s.kind === 'city' && !s.castle) {
+        out.push({
+          command: { type: 'upgrade:castle', vertex: selection.id },
+          label: labelWithCost(t('menu.castle'), balance.costs.castle),
+          ...gate(balance.costs.castle),
+        });
+      }
+      for (const { unit, cost } of recruitableAt(view, selection.id)) {
+        out.push({
+          command: { type: 'recruit', vertex: selection.id, unit, count: 1 },
+          label: labelWithCost(`${t('menu.recruit')} ${unitName(unit)}`, cost),
+          ...gate(cost),
+        });
+      }
+    }
+  }
+
+  if (selection.kind === 'hex' && isRobberPhase(view) && isRobberTarget(view, selection.id)) {
+    out.push({
+      command: { type: 'robber:move', hex: selection.id },
+      label: t('act.moveHere'),
+      enabled: true,
+    });
+  }
+  return out;
+}

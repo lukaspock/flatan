@@ -23,6 +23,7 @@ function newGame() {
   return createInitialState({
     id: 'g1',
     seed: 123,
+    rngSeed: 123,
     settings: { ...DEFAULT_SETTINGS },
     players: [
       { id: 'p1', name: 'Ann' },
@@ -48,9 +49,9 @@ describe('createInitialState', () => {
 });
 
 describe('applyCommand', () => {
-  it('answers "Not implemented yet" for unhandled commands', () => {
+  it('answers with an error (never a throw) for a command in the wrong phase', () => {
     const r = applyCommand(newGame(), 'p1', { type: 'turn:roll' });
-    expect(r).toEqual({ ok: false, error: 'Not implemented yet' });
+    expect(r).toEqual({ ok: false, error: 'Finish the setup phase first.' });
   });
   it('rejects unknown players', () => {
     const r = applyCommand(newGame(), 'nobody', { type: 'turn:roll' });
@@ -72,8 +73,11 @@ describe('buildView (stub)', () => {
     expect(view.players.find((p) => p.id === 'p2')?.cardCount).toBe(5);
     expect(JSON.stringify(view)).not.toContain('"grain"');
   });
-  it('shows no terrain before anything is explored', () => {
-    expect(Object.keys(buildView(newGame(), 'p1').explored)).toHaveLength(0);
+  it('shows only the home island (and its coast) before anything else is explored', () => {
+    const s = newGame();
+    s.players.forEach((p) => (p.homeIsland = 7)); // an island that has no hexes
+    expect(Object.keys(buildView(s, 'p1').explored)).toHaveLength(0);
+    expect(Object.keys(buildView(newGame(), 'p1').explored)).toHaveLength(3);
   });
   it('shows everything when fog is off', () => {
     const s = newGame();

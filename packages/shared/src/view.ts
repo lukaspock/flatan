@@ -80,7 +80,8 @@ export interface PlayerView {
   rev: number;
   gameId: string;
   me: PlayerId;
-  settings: Settings;
+  /** Never contains the map seed (it would let clients rebuild the map and predict dice). */
+  settings: Omit<Settings, 'seed'>;
 
   // players and turn
   players: PublicPlayer[];

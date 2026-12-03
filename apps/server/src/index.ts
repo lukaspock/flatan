@@ -1,6 +1,8 @@
 // Entry point: read env vars, start the server, print where to connect.
 import { networkInterfaces } from 'node:os';
+import { join } from 'node:path';
 import { readEnv } from './env';
+import { SqliteRepository } from './persistence';
 import { createServer } from './server';
 
 function lanAddresses(): string[] {
@@ -12,7 +14,8 @@ function lanAddresses(): string[] {
 
 async function main() {
   const env = readEnv();
-  const server = await createServer(env);
+  const repository = new SqliteRepository(join(env.DATA_DIR, 'catan.db'));
+  const server = await createServer({ ...env, deps: { repository } });
   const port = await server.listen();
 
   console.log(`\nCatan: Seas & Conquest server is running.`);

@@ -25,8 +25,8 @@ export interface BalanceConfig {
   costs: Record<CostKey, Bag>;
   units: Record<LandUnit | ShipUnit, UnitStats>;
   structures: {
-    settlement: { defense: number; vision: number; supply: number; vp: number };
-    city: { defense: number; vision: number; supply: number; vp: number };
+    settlement: { defense: number; vision: number; supply: number; vp: number; production: number };
+    city: { defense: number; vision: number; supply: number; vp: number; production: number };
     port: { visionBonus: number; fleetCap: number };
     castle: { defense: number; vision: number; supplyBonus: number; vpBonus: number };
   };

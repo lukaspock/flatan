@@ -8,6 +8,7 @@ import type {
 } from '@catan/shared';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeSmallMap } from '@catan/shared/testing';
 import { createServer } from '../src/server';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -48,6 +49,7 @@ beforeAll(async () => {
     MAX_ROOMS: 5,
     ROOM_TTL_HOURS: 1,
     LOG_LEVEL: 'silent',
+    deps: { generateMap: (_seed, players) => makeSmallMap(players) },
   });
   const port = await server.listen();
   url = `http://127.0.0.1:${port}`;
@@ -116,10 +118,15 @@ describe('server', () => {
     expect(bad.ok).toBe(false);
   });
 
-  it('does not start a game yet (mapgen belongs to another agent)', async () => {
+  it('starts a solo game and sends the host their own view', async () => {
     const c = await newClient();
-    await call<JoinAck>((cb) => c.emit('room:create', { name: 'Solo' }, cb));
+    const gotView = new Promise<{ rev: number; view: { me: string } }>((resolve) =>
+      c.once('view', resolve),
+    );
+    const created = await call<JoinAck>((cb) => c.emit('room:create', { name: 'Solo' }, cb));
     const r = await call<Ack>((cb) => c.emit('room:start', cb));
-    expect(r.ok).toBe(false);
+    expect(r).toEqual({ ok: true });
+    const { view } = await gotView;
+    expect(created.ok && view.me).toBe(created.ok && created.playerId);
   });
 });

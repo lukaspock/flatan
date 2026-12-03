@@ -5,6 +5,7 @@ export * from './config';
 export * from './rng';
 export * from './bag';
 export * from './coords';
+export * from './mapquery';
 export * from './protocol';
 export * from './view';
 export * from './state';

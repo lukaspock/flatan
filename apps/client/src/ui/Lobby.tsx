@@ -2,9 +2,12 @@
 import { MAX_NAME_LENGTH, PLAYER_COLOURS, type RoomInfo } from '@catan/shared';
 import { useState } from 'react';
 import { t } from '../i18n';
-import { createRoom, joinRoom, leaveRoom, startGame } from '../net/socket';
+import { joinRoom, leaveRoom, startGame } from '../net/socket';
+import { createRoomWithPassword, updateRoomSettings } from '../store/lobby';
 import { loadName, saveName, useSession } from '../store/session';
 import { toastError, toastInfo } from '../store/toasts';
+import { SettingsForm, defaultDraft, draftFromSettings, draftToSettings } from './SettingsForm';
+import { t as ui } from './text';
 
 /** Shapes next to colours so players are distinguishable without colour vision (Plan 12.3). */
 const SHAPES = ['●', '■', '▲', '◆', '★', '✚', '⬟', '⬢'];
@@ -27,7 +30,8 @@ export function Lobby() {
 function EntryForm() {
   const [name, setName] = useState(loadName());
   const [code, setCode] = useState(codeFromUrl());
-  const [maxPlayers, setMaxPlayers] = useState(4);
+  const [draft, setDraft] = useState(defaultDraft);
+  const [joinPassword, setJoinPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   const withName = async (action: () => Promise<unknown>) => {
@@ -39,10 +43,18 @@ function EntryForm() {
     setBusy(false);
   };
 
-  const onCreate = () => withName(() => createRoom(name.trim(), { maxPlayers }));
+  const onCreate = () => {
+    const parsed = draftToSettings(draft);
+    if (!parsed.ok) return toastError(parsed.error);
+    return withName(() =>
+      createRoomWithPassword(name.trim(), parsed.settings, draft.password || undefined),
+    );
+  };
   const onJoin = () => {
     if (code.trim().length !== 6) return toastError(t('lobby.needCode'));
-    return withName(() => joinRoom(code.trim().toUpperCase(), name.trim()));
+    return withName(() =>
+      joinRoom(code.trim().toUpperCase(), name.trim(), joinPassword || undefined),
+    );
   };
 
   return (
@@ -57,19 +69,10 @@ function EntryForm() {
         />
       </label>
 
-      <div className="row">
-        <label>
-          {t('lobby.maxPlayers')}
-          <select value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
-            {[2, 3, 4, 5, 6, 7, 8].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <button className="primary" disabled={busy} onClick={onCreate}>
-          {t('lobby.create')}
-        </button>
-      </div>
+      <SettingsForm draft={draft} onChange={setDraft} passwordMode="edit" />
+      <button className="primary" disabled={busy} onClick={onCreate}>
+        {t('lobby.create')}
+      </button>
 
       <hr />
 
@@ -81,6 +84,16 @@ function EntryForm() {
             maxLength={6}
             placeholder={t('lobby.codePlaceholder')}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
+          />
+        </label>
+        <label>
+          {ui('set.password')}
+          <input
+            type="password"
+            autoComplete="off"
+            maxLength={64}
+            value={joinPassword}
+            onChange={(e) => setJoinPassword(e.target.value)}
           />
         </label>
         <button disabled={busy} onClick={onJoin}>
@@ -136,6 +149,8 @@ function RoomView({ room }: { room: RoomInfo }) {
         ))}
       </ul>
 
+      <HostSettings room={room} iAmHost={iAmHost} />
+
       <div className="row">
         {iAmHost ? (
           <button className="primary" onClick={() => void startGame()}>
@@ -147,5 +162,39 @@ function RoomView({ room }: { room: RoomInfo }) {
         <button onClick={() => void leaveRoom()}>{t('lobby.leave')}</button>
       </div>
     </section>
+  );
+}
+
+function HostSettings({ room, iAmHost }: { room: RoomInfo; iAmHost: boolean }) {
+  const [draft, setDraft] = useState(() => draftFromSettings(room.settings));
+  const [syncedTo, setSyncedTo] = useState(room.settings);
+  // When the server sends new settings (for example after our own save), show them.
+  if (room.settings !== syncedTo) {
+    setSyncedTo(room.settings);
+    setDraft(draftFromSettings(room.settings));
+  }
+
+  const save = async () => {
+    const parsed = draftToSettings(draft);
+    if (!parsed.ok) return toastError(parsed.error);
+    const res = await updateRoomSettings(parsed.settings);
+    if (res.ok) toastInfo(ui('set.saved'));
+  };
+
+  return (
+    <div className="settings-block">
+      <SettingsForm
+        draft={draft}
+        onChange={setDraft}
+        passwordMode="readonly"
+        hasPassword={room.hasPassword}
+        readOnly={!iAmHost}
+      />
+      {iAmHost ? (
+        <button onClick={() => void save()}>{ui('set.apply')}</button>
+      ) : (
+        <p className="muted small">{ui('set.readOnly')}</p>
+      )}
+    </div>
   );
 }

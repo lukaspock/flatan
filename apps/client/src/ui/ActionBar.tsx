@@ -1,0 +1,120 @@
+// Right-hand context action bar: Roll / End turn, then only the actions that make sense for the
+// current selection, the build menus and the trade button.
+import type { LegalAction } from '@catan/shared';
+import { useGame, pendingWhat } from '../store/game';
+import { useSession } from '../store/session';
+import { BuildMenu } from './BuildMenu';
+import {
+  actionsFor,
+  activePlayerOf,
+  canEndTurn,
+  canRoll,
+  isMySetupStep,
+  isMyTurn,
+  isRobberPhase,
+} from './derive';
+import { RobberPicker } from './RobberPicker';
+import { t } from './text';
+
+function ActionButton({ action, busy }: { action: LegalAction; busy: boolean }) {
+  const send = useGame((s) => s.send);
+  return (
+    <button
+      disabled={!action.enabled || busy}
+      title={action.enabled ? undefined : action.reason}
+      onClick={() => void send(action.command)}
+    >
+      {action.label}
+    </button>
+  );
+}
+
+export function ActionBar() {
+  const view = useSession((s) => s.view);
+  const { selection, pending, inFlight, send, setPending, setDrawer, cancel } = useGame();
+  if (!view) return null;
+
+  const mine = isMyTurn(view);
+  const setupStep = isMySetupStep(view);
+  const active = activePlayerOf(view);
+  const rollable = canRoll(view);
+  const endable = canEndTurn(view);
+  const robber = isRobberPhase(view);
+  const actions = robber ? [] : actionsFor(view, selection);
+  const busy = inFlight > 0;
+
+  let status: string | null = null;
+  if (view.winner) status = null;
+  else if (setupStep) status = t('act.setupHint');
+  else if (!mine) status = t('act.waitingFor', { name: active?.name ?? '?' });
+  else if (view.turn.phase === 'roll') status = t('act.rollFirst');
+
+  return (
+    <section className="panel actionbar" aria-label={t('act.title')}>
+      <h2>{t('act.title')}</h2>
+
+      <div className="turn-buttons">
+        <button
+          className="primary"
+          disabled={!rollable || busy}
+          title={rollable ? undefined : t('act.notYourTurn')}
+          onClick={() => void send({ type: 'turn:roll' })}
+        >
+          {t('act.roll')} <kbd>R</kbd>
+        </button>
+        <button
+          disabled={!endable || busy}
+          title={endable ? undefined : t('act.notYourTurn')}
+          onClick={() => void send({ type: 'turn:end' })}
+        >
+          {t('act.end')} <kbd>E</kbd>
+        </button>
+      </div>
+
+      {status && <p className="hint">{status}</p>}
+
+      {pending && (
+        <div className="placing" role="status">
+          <span>{t('act.placing', { what: t(pendingWhat(pending)) })}</span>
+          <button onClick={() => setPending(null)}>{t('act.cancel')}</button>
+        </div>
+      )}
+
+      {robber ? (
+        <RobberPicker />
+      ) : (
+        <div className="context">
+          {selection ? (
+            <>
+              <div className="context-head">
+                <strong>{t(`act.selected.${selection.kind}`)}</strong>
+                <button className="link" onClick={cancel}>
+                  {t('act.cancel')}
+                </button>
+              </div>
+              {actions.length === 0 ? (
+                <p className="hint">{t('act.noActions')}</p>
+              ) : (
+                <div className="context-actions">
+                  {actions.map((a, i) => (
+                    <ActionButton key={`${a.command.type}-${i}`} action={a} busy={busy} />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            !setupStep && <p className="hint">{t('act.nothingSelected')}</p>
+          )}
+        </div>
+      )}
+
+      {!setupStep && !robber && <BuildMenu />}
+
+      {!setupStep && !view.winner && (
+        <button className="trade-open" onClick={() => setDrawer('trade')}>
+          {t('act.trade')}
+        </button>
+      )}
+    </section>
+  );
+}

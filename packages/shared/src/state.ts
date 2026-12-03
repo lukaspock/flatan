@@ -11,7 +11,14 @@ export interface NewPlayer {
 
 export interface CreateGameInput {
   id: string;
+  /** Map seed (mapgen already used it). Stored in the state but never sent to clients. */
   seed: number;
+  /**
+   * Seed of the dice/shuffle PRNG (becomes `rngState`). REQUIRED and independent of `seed`:
+   * the server passes a crypto-random value, because `seed` may be chosen by the host and is
+   * guessable. Tests pass a fixed number to stay deterministic.
+   */
+  rngSeed: number;
   settings: Settings;
   /** In seat order. Player i gets map.homeIslands[i]. */
   players: NewPlayer[];
@@ -51,7 +58,7 @@ export function createInitialState(input: CreateGameInput): GameState {
   return {
     id: input.id,
     seed: input.seed,
-    rngState: input.seed >>> 0,
+    rngState: input.rngSeed >>> 0,
     rev: 0,
     settings: input.settings,
     players: playerStates,

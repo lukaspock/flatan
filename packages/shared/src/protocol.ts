@@ -185,7 +185,11 @@ export const roomRejoinSchema = z.object({
   code: joinCodeSchema,
   token: z.string().min(8).max(100),
 });
-export const roomSettingsSchema = z.object({ settings: settingsSchema.partial() });
+export const roomSettingsSchema = z.object({
+  settings: settingsSchema.partial(),
+  /** Host only. A string sets the room password, '' or null removes it, missing keeps it. */
+  password: password.nullable().optional(),
+});
 
 export type RoomCreate = z.infer<typeof roomCreateSchema>;
 export type RoomJoin = z.infer<typeof roomJoinSchema>;

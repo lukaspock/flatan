@@ -1,67 +1,371 @@
-// A running game inside a room: owns the GameState, applies commands through the shared rules and
-// produces per-player views. The server NEVER sends GameState, only PlayerView (Plan 7.5).
+// A running game inside a room: owns the GameState, applies commands through the shared rules,
+// runs the turn timer and produces per-player views. The server NEVER sends GameState, only
+// PlayerView built by buildView (Plan 7.5).
 //
-// Later agents extend this file with: turn timer, persistence hooks, fog knowledge updates.
+// Everything that changes the state is a JournalEntry that goes through the pure function
+// reduceEntry(). The same function runs live and when a game is rebuilt from the database, which
+// is what makes "snapshot + replay" produce an identical state.
 import {
-  applyCommand,
   buildView,
   createInitialState,
   type Ack,
   type Command,
   type GameState,
+  type MapResult,
   type PlayerView,
   type Settings,
 } from '@catan/shared';
-import { randomInt } from 'node:crypto';
-import { generateMap } from './mapgen';
-import type { Room } from './rooms';
+import type { Deps } from './deps';
+import type { JournalEntry, LoadedRoom, Repository, SnapshotData } from './persistence';
 
-export class GameSession {
-  constructor(public state: GameState) {}
+// ---------- pure state transitions ----------
 
-  /** Apply one command from one player. Returns the ack to send back to that player. */
-  handleCommand(playerId: string, command: Command): Ack {
-    const result = applyCommand(this.state, playerId, command);
-    if (!result.ok) return { ok: false, error: result.error };
-    this.state = result.state;
-    return { ok: true };
+export interface Core {
+  state: GameState;
+  /** Consecutive turn timeouts per player. */
+  timeouts: Record<string, number>;
+}
+
+type StepDeps = Pick<Deps, 'applyCommand' | 'idleDelayMs' | 'maxTimeouts'>;
+type Step = { ok: true; core: Core } | { ok: false; error: string };
+
+/** Identifies "whose turn is it, and which one". When this changes the turn timer restarts. */
+export function turnKey(state: GameState): string {
+  return `${state.turn.phase === 'setup' ? 's' : 't'}:${state.turn.index}:${state.turn.n}:${state.winner ?? ''}`;
+}
+
+export function activePlayerId(state: GameState): string | undefined {
+  return state.players[state.turn.index]?.id;
+}
+
+function withIdle(state: GameState, playerId: string, idle: boolean): GameState {
+  return { ...state, players: state.players.map((p) => (p.id === playerId ? { ...p, idle } : p)) };
+}
+
+/** When the current turn should time out (undefined: no timer, e.g. setup or timer off). */
+function timerEnd(state: GameState, at: number, deps: StepDeps): number | undefined {
+  if (state.winner || state.turn.phase === 'setup' || state.settings.turnSeconds <= 0) {
+    return undefined;
   }
+  const active = state.players[state.turn.index];
+  return at + (active?.idle ? deps.idleDelayMs : state.settings.turnSeconds * 1000);
+}
 
-  viewFor(playerId: string): PlayerView {
-    return buildView(this.state, playerId);
+function withTimer(state: GameState, endsAt: number | undefined): GameState {
+  return { ...state, turn: { ...state.turn, timerEndsAt: endsAt } };
+}
+
+export function reduceEntry(deps: StepDeps, core: Core, entry: JournalEntry): Step {
+  const { state } = core;
+  switch (entry.k) {
+    case 'cmd': {
+      const result = deps.applyCommand(state, entry.pid, entry.cmd, { now: entry.at });
+      if (!result.ok) return { ok: false, error: result.error };
+      let next = result.state;
+      const timeouts = { ...core.timeouts };
+      if (!entry.auto) {
+        // The player is clearly present: forget earlier timeouts and the idle flag.
+        delete timeouts[entry.pid];
+        if (next.players.find((p) => p.id === entry.pid)?.idle)
+          next = withIdle(next, entry.pid, false);
+      }
+      if (turnKey(next) !== turnKey(state)) next = withTimer(next, timerEnd(next, entry.at, deps));
+      return { ok: true, core: { state: next, timeouts } };
+    }
+    case 'timeout': {
+      const count = (core.timeouts[entry.pid] ?? 0) + 1;
+      const timeouts = { ...core.timeouts, [entry.pid]: count };
+      const next = count >= deps.maxTimeouts ? withIdle(state, entry.pid, true) : state;
+      return { ok: true, core: { state: next, timeouts } };
+    }
+    case 'idle': {
+      let next = withIdle(state, entry.pid, entry.idle);
+      const timeouts = { ...core.timeouts };
+      if (!entry.idle) delete timeouts[entry.pid];
+      next = withTimer(next, timerEnd(next, entry.at, deps));
+      return { ok: true, core: { state: next, timeouts } };
+    }
+    case 'timer':
+      return {
+        ok: true,
+        core: { state: withTimer(state, timerEnd(state, entry.at, deps)), timeouts: core.timeouts },
+      };
   }
 }
 
-/** Create the game for a room (map generation + initial state). Never throws. */
+// ---------- the session ----------
+
+export interface SessionHooks {
+  /** The state changed: push fresh views to everybody. */
+  changed(): void;
+  /** Tell everyone in the room something (chat fallback, timer messages). */
+  notice(text: string): void;
+  isConnected(playerId: string): boolean;
+  /** The turn timer pauses while nobody is connected, so an abandoned game does not spin. */
+  anyConnected(): boolean;
+}
+
+export interface Journal {
+  append(seq: number, entry: JournalEntry): void;
+  snapshot(data: SnapshotData): void;
+}
+
+export function repositoryJournal(repo: Repository, code: string): Journal {
+  return {
+    append: (seq, entry) => repo.appendEntry(code, seq, entry),
+    snapshot: (data) => repo.saveSnapshot(code, data),
+  };
+}
+
+export interface SessionInit {
+  core: Core;
+  /** Sequence number of the last journal entry already in `core`. */
+  seq: number;
+  deps: Deps;
+  hooks: SessionHooks;
+  journal: Journal;
+}
+
+export class GameSession {
+  private core: Core;
+  private seq: number;
+  private readonly deps: Deps;
+  private readonly hooks: SessionHooks;
+  private readonly journal: Journal;
+  private timer: unknown;
+  private disposed = false;
+
+  constructor(init: SessionInit) {
+    this.core = init.core;
+    this.seq = init.seq;
+    this.deps = init.deps;
+    this.hooks = init.hooks;
+    this.journal = init.journal;
+  }
+
+  /** Read-only access for tests and admin tools. Never send this to a client. */
+  get state(): GameState {
+    return this.core.state;
+  }
+
+  /** Apply one command from one player. Returns the ack to send back to that player. */
+  handleCommand(playerId: string, command: Command): Ack {
+    const entry: JournalEntry = {
+      k: 'cmd',
+      pid: playerId,
+      cmd: command,
+      at: this.deps.clock.now(),
+    };
+    const step = reduceEntry(this.deps, this.core, entry);
+    if (!step.ok) {
+      // Chat is normally a rules command. Until a rules module handles it, relay it as a notice.
+      if (command.type === 'chat' && step.error === 'Not implemented yet') {
+        const name = this.core.state.players.find((p) => p.id === playerId)?.name;
+        if (!name) return { ok: false, error: 'You are not in this game.' };
+        this.hooks.notice(`${name}: ${command.text.trim()}`);
+        return { ok: true };
+      }
+      return { ok: false, error: step.error };
+    }
+    this.commit(entry, step.core);
+    return { ok: true };
+  }
+
+  /** The only way game data leaves the server: fog-filtered, and without secrets. */
+  viewFor(playerId: string): PlayerView {
+    const view = buildView(this.core.state, playerId);
+    return {
+      ...view,
+      players: view.players.map((p) => ({ ...p, connected: this.hooks.isConnected(p.id) })),
+    };
+  }
+
+  /** Seat released after the hold time (or reclaimed): the server plays this player's turns. */
+  setIdle(playerId: string, idle: boolean): void {
+    if (this.core.state.players.find((p) => p.id === playerId)?.idle === idle) return;
+    const entry: JournalEntry = { k: 'idle', pid: playerId, idle, at: this.deps.clock.now() };
+    const step = reduceEntry(this.deps, this.core, entry);
+    if (step.ok) this.commit(entry, step.core);
+  }
+
+  /** Start the turn timer for the current turn (new game after restart, or setup done). */
+  resume(): void {
+    if (this.timer !== undefined) return; // already running: do not let reconnects stall a turn
+    const { state } = this.core;
+    if (state.settings.turnSeconds <= 0 || state.winner) return;
+    if (state.turn.timerEndsAt === undefined && state.turn.phase === 'setup') return;
+    const entry: JournalEntry = { k: 'timer', at: this.deps.clock.now() };
+    const step = reduceEntry(this.deps, this.core, entry);
+    if (step.ok) this.commit(entry, step.core, false);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.deps.clock.clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  // ---------- internals ----------
+
+  private commit(entry: JournalEntry, core: Core, notify = true): void {
+    this.core = core;
+    this.seq += 1;
+    try {
+      this.journal.append(this.seq, entry);
+      if (this.seq % this.deps.snapshotEvery === 0) {
+        this.journal.snapshot({
+          seq: this.seq,
+          rev: core.state.rev,
+          state: core.state,
+          timeouts: core.timeouts,
+        });
+      }
+    } catch (err) {
+      // Playing on without a saved game beats crashing every player's game.
+      console.error('Could not save the game:', err);
+    }
+    this.armTimer();
+    if (notify) this.hooks.changed();
+  }
+
+  private armTimer(): void {
+    const { clock } = this.deps;
+    clock.clearTimeout(this.timer);
+    this.timer = undefined;
+    const endsAt = this.core.state.turn.timerEndsAt;
+    if (this.disposed || endsAt === undefined || this.core.state.winner) return;
+    if (!this.hooks.anyConnected()) return;
+    const key = turnKey(this.core.state);
+    this.timer = clock.setTimeout(() => this.onTimeout(key), Math.max(0, endsAt - clock.now()));
+  }
+
+  /** Time is up for the active player: roll if needed, end the turn, count the timeout. */
+  private onTimeout(key: string): void {
+    this.timer = undefined;
+    if (this.disposed || turnKey(this.core.state) !== key || !this.hooks.anyConnected()) return;
+    const pid = activePlayerId(this.core.state);
+    if (!pid) return;
+    const at = this.deps.clock.now();
+    const run = (entry: JournalEntry): boolean => {
+      const step = reduceEntry(this.deps, this.core, entry);
+      if (step.ok) this.commit(entry, step.core, false);
+      return step.ok;
+    };
+    const auto = (cmd: Command) => run({ k: 'cmd', pid, cmd, at, auto: true });
+
+    const { phase } = this.core.state.turn;
+    if (phase === 'roll') auto({ type: 'turn:roll' });
+    if (this.core.state.turn.phase === 'robber') {
+      const state = this.core.state;
+      const hex = Object.entries(state.hexes).find(
+        ([id, h]) => h.terrain !== 'sea' && id !== state.robber,
+      )?.[0];
+      if (hex) auto({ type: 'robber:move', hex });
+    }
+    auto({ type: 'turn:end' });
+    run({ k: 'timeout', pid, at });
+
+    if (turnKey(this.core.state) === key) {
+      // Could not end the turn (for example a discard is pending). Look again later.
+      const name = this.core.state.players.find((p) => p.id === pid)?.name ?? 'A player';
+      this.hooks.notice(`${name} ran out of time, but the turn could not be ended automatically.`);
+      run({ k: 'timer', at });
+    }
+    this.hooks.changed();
+  }
+}
+
+// ---------- creating and restoring games ----------
+
+export interface StartInput {
+  code: string;
+  players: Array<{ id: string; name: string; colour: string }>;
+  settings: Settings;
+}
+
+export type Started =
+  { ok: true; session: GameSession; seed: number; rngSeed: number } | { ok: false; error: string };
+
+/** Generate the map and the initial state, write the first snapshot. Never throws. */
 export function startGame(
-  room: Room,
-): { ok: true; session: GameSession } | { ok: false; error: string } {
+  input: StartInput,
+  deps: Deps,
+  hooks: SessionHooks,
+  journal: Journal,
+): Started {
   try {
-    const seed = room.settings.seed ?? randomInt(0, 2 ** 32);
-    const map = generateMap(seed, room.players.length);
-    const settings: Settings = { ...room.settings, seed };
+    const seed = input.settings.seed ?? deps.randomSeed();
+    // SECURITY: the PRNG seed must be independent of the public map seed, or clients could
+    // regenerate the map and predict every dice roll.
+    let rngSeed = deps.randomSeed();
+    if (rngSeed === seed) rngSeed = deps.randomSeed();
+    const map: MapResult = deps.generateMap(seed, input.players.length);
+    const settings: Settings = { ...input.settings, seed };
     const state = createInitialState({
-      id: room.code,
+      id: input.code,
       seed,
+      rngSeed,
       settings,
-      players: room.players.map((p) => ({ id: p.id, name: p.name, colour: p.colour })),
+      players: input.players,
       map,
     });
-    return { ok: true, session: new GameSession(state) };
+    const session = new GameSession({
+      core: { state, timeouts: {} },
+      seq: 0,
+      deps,
+      hooks,
+      journal,
+    });
+    journal.snapshot({ seq: 0, rev: state.rev, state, timeouts: {} });
+    session.resume();
+    return { ok: true, session, seed, rngSeed };
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'unknown problem';
     return { ok: false, error: `Could not start the game: ${reason}.` };
   }
 }
 
+/** Rebuild a game from its latest snapshot plus the journal entries after it. Throws on mismatch. */
+export function restoreGame(
+  loaded: Pick<LoadedRoom, 'snapshot' | 'journal'>,
+  deps: Deps,
+  hooks: SessionHooks,
+  journal: Journal,
+): GameSession {
+  const { snapshot } = loaded;
+  if (!snapshot) throw new Error('no snapshot was saved for this game');
+  let core: Core = { state: snapshot.state, timeouts: snapshot.timeouts };
+  let seq = snapshot.seq;
+  for (const item of loaded.journal) {
+    const step = reduceEntry(deps, core, item.entry);
+    if (!step.ok) throw new Error(`replay failed at entry ${item.seq}: ${step.error}`);
+    core = step.core;
+    seq = item.seq;
+  }
+  const session = new GameSession({ core, seq, deps, hooks, journal });
+  session.resume(); // fresh timer for the current turn, so nobody loses a turn to the restart
+  return session;
+}
+
+/** Replay helper for tests and tools: apply entries to a snapshot without any session. */
+export function replayEntries(deps: StepDeps, from: Core, entries: JournalEntry[]): Core {
+  let core = from;
+  for (const entry of entries) {
+    const step = reduceEntry(deps, core, entry);
+    if (!step.ok) throw new Error(step.error);
+    core = step.core;
+  }
+  return core;
+}
+
 /** Send every connected player their own view. `send` is injected so this stays testable. */
 export function broadcastViews(
-  room: Room,
+  players: Array<{ id: string; socketId?: string }>,
+  session: GameSession | undefined,
   send: (socketId: string, payload: { view: PlayerView; rev: number }) => void,
 ): void {
-  const session = room.game;
   if (!session) return;
-  for (const p of room.players) {
+  for (const p of players) {
     if (!p.socketId) continue;
     const view = session.viewFor(p.id);
     send(p.socketId, { view, rev: view.rev });

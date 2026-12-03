@@ -1,15 +1,39 @@
-// Game screen: composes the board (board/) and the overlays (ui/). Placeholder for now.
-import { BoardCanvas } from '../board/BoardCanvas';
-import { t } from '../i18n';
-import { Hud } from '../ui/Hud';
+// Game screen: the board in the middle, overlays around it (Plan 12.1).
+//   top bar | scoreboard | board + action bar + log | hand
+import { useShortcuts } from '../ui/hooks';
+import { ActionBar } from '../ui/ActionBar';
+import { BoardSlot } from '../ui/BoardSlot';
+import { DiscardDialog } from '../ui/DiscardDialog';
+import { GameOver } from '../ui/GameOver';
+import { HandBar } from '../ui/HandBar';
+import { LogDock } from '../ui/LogDock';
+import { Scoreboard } from '../ui/Scoreboard';
+import { OfferBanner, TradeDrawer } from '../ui/TradeDrawer';
+import { TopBar } from '../ui/TopBar';
+import '../ui/game.css';
 
 export function Game() {
+  useShortcuts();
   return (
-    <main className="screen game">
-      <h1>{t('game.title')}</h1>
-      <p className="muted">{t('game.placeholder')}</p>
-      <BoardCanvas />
-      <Hud />
+    <main className="game-root">
+      <TopBar />
+      <div className="game-main">
+        <aside className="game-left">
+          <Scoreboard />
+        </aside>
+        <div className="game-board">
+          <BoardSlot />
+          <OfferBanner />
+        </div>
+        <aside className="game-right">
+          <ActionBar />
+          <LogDock />
+        </aside>
+      </div>
+      <HandBar />
+      <TradeDrawer />
+      <DiscardDialog />
+      <GameOver />
     </main>
   );
 }

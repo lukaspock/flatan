@@ -1,6 +1,7 @@
 // Who am I, which room am I in, and the latest view from the server.
 import type { PlayerView, RoomInfo } from '@catan/shared';
 import { create } from 'zustand';
+import { harnessSeed, installHarnessTransport } from './harness';
 
 export interface Identity {
   code: string;
@@ -35,10 +36,12 @@ interface SessionState {
   reset: () => void;
 }
 
+const seed = harnessSeed(); // null unless the dev-only ?harness=ui URL is used
+
 export const useSession = create<SessionState>((set, get) => ({
-  identity: loadIdentity(),
-  room: null,
-  view: null,
+  identity: seed ? { code: 'HARNES', playerId: 'p0', token: 'harness-token' } : loadIdentity(),
+  room: seed?.room ?? null,
+  view: seed?.view ?? null,
   setIdentity: (identity) => {
     if (identity) localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
     else localStorage.removeItem(IDENTITY_KEY);
@@ -47,10 +50,16 @@ export const useSession = create<SessionState>((set, get) => ({
   setRoom: (room) => set({ room }),
   setView: (view) => {
     const current = get().view;
-    if (!current || view.rev >= current.rev) set({ view });
+    // A different game id means a new game: accept it even though its rev restarts low.
+    if (!current || current.gameId !== view.gameId || view.rev >= current.rev) set({ view });
   },
   reset: () => {
     localStorage.removeItem(IDENTITY_KEY);
     set({ identity: null, room: null, view: null });
   },
 }));
+
+if (seed)
+  installHarnessTransport((patch) =>
+    useSession.setState((s) => (s.view ? { view: patch(s.view) } : s)),
+  );

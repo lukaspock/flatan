@@ -35,8 +35,8 @@
     "galleon": { "atk": 5, "def": 4, "mp": 4, "vision": 2 }
   },
   "structures": {
-    "settlement": { "defense": 1, "vision": 2, "supply": 3, "vp": 1 },
-    "city": { "defense": 2, "vision": 3, "supply": 5, "vp": 2 },
+    "settlement": { "defense": 1, "vision": 2, "supply": 3, "vp": 1, "production": 1 },
+    "city": { "defense": 2, "vision": 3, "supply": 5, "vp": 2, "production": 2 },
     "port": { "visionBonus": 1, "fleetCap": 3 },
     "castle": { "defense": 6, "vision": 4, "supplyBonus": 4, "vpBonus": 1 }
   },

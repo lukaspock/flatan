@@ -7,17 +7,20 @@
     "dev": "tsx watch src/index.ts",
     "build": "rimraf dist && tsup",
     "start": "cross-env NODE_ENV=production node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --root ../.. apps/server"
   },
   "dependencies": {
     "@catan/shared": "^0.1.0",
     "@fastify/helmet": "^13.2.0",
     "@fastify/static": "^11.0.0",
+    "better-sqlite3": "^13.2.0",
     "fastify": "^5.12.8",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
     "socket.io-client": "^4.8.4"
   }
 }

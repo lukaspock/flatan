@@ -137,11 +137,18 @@ export interface Ghost {
   kind: StructureKind | 'road' | 'stack';
   level: number;
   seenAtRev: number;
+  /** Extras of a structure ghost (fog agent). Absent for roads and stacks. */
+  port?: boolean;
+  castle?: boolean;
 }
 
 export interface Knowledge {
   explored: HexId[];
   ghosts: Record<string, Ghost>; // keyed by vertex or edge id
+  /** Log entry ids this player may read (seen while their location was visible). fog.ts owns it. */
+  seenLog?: number[];
+  /** Highest log id already judged for visibility (fog.ts owns it). */
+  logCursor?: number;
 }
 
 export interface LogEntry {

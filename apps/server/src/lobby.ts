@@ -14,7 +14,7 @@ import {
 } from '@catan/shared';
 import type { Server, Socket } from 'socket.io';
 import type { ZodType } from 'zod';
-import { broadcastViews, startGame } from './game';
+import { broadcastViews } from './game';
 import { TokenBucket } from './ratelimit';
 import { toRoomInfo, type Room, type RoomManager, type RoomPlayer } from './rooms';
 
@@ -25,7 +25,10 @@ export interface SocketData {
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents, object, SocketData>;
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, object, SocketData>;
 
-const COMMANDS_PER_SECOND = 20;
+/** Plan section 10: 20 requests per second per socket. */
+export const REQUESTS_PER_SECOND = 20;
+/** Chat is flooded more easily than it is useful, so it gets its own, smaller budget. */
+const CHAT_PER_SECOND = 2;
 const BAD_REQUEST = 'That request was not understood.';
 const NOT_IN_ROOM = 'You are not in a room.';
 
@@ -34,10 +37,22 @@ export function registerLobby(io: GameServer, rooms: RoomManager): void {
 
   const sendRoom = (room: Room) => nsp.to(room.code).emit('room', toRoomInfo(room));
   const sendViews = (room: Room) =>
-    broadcastViews(room, (socketId, payload) => nsp.to(socketId).emit('view', payload));
+    broadcastViews(room.players, room.game, (socketId, payload) =>
+      nsp.to(socketId).emit('view', payload),
+    );
+  const sendNotice = (room: Room, text: string) => nsp.to(room.code).emit('notice', { text });
+
+  rooms.onRoomChanged = sendRoom;
+  rooms.onViewsChanged = sendViews;
+  rooms.onNotice = sendNotice;
+  rooms.onClosed = (room, reason) => {
+    nsp.to(room.code).emit('error', { message: reason });
+    nsp.in(room.code).disconnectSockets(true);
+  };
 
   nsp.on('connection', (socket: GameSocket) => {
-    const bucket = new TokenBucket(COMMANDS_PER_SECOND);
+    const bucket = new TokenBucket(REQUESTS_PER_SECOND);
+    const chatBucket = new TokenBucket(CHAT_PER_SECOND);
 
     /** Wrap a handler: rate limit + validate + always answer the ack. */
     function on<T>(
@@ -60,6 +75,7 @@ export function registerLobby(io: GameServer, rooms: RoomManager): void {
           reply(run(msg));
         } catch (err) {
           console.error(`Error while handling ${event}:`, err);
+          socket.emit('error', { message: 'Something went wrong on the server.' });
           reply({ ok: false, error: 'Something went wrong on the server.' });
         }
       });
@@ -73,12 +89,29 @@ export function registerLobby(io: GameServer, rooms: RoomManager): void {
     };
 
     /** Bind this socket to a seat and tell everyone. */
-    const seat = (room: Room, player: RoomPlayer): Ack<JoinedInfo & { room: RoomInfo }> => {
+    const seat = (
+      room: Room,
+      player: RoomPlayer,
+      verb: 'joined' | 'is back',
+    ): Ack<JoinedInfo & { room: RoomInfo }> => {
+      // The same seat opened in a second tab: the older connection steps aside.
+      const older = player.socketId ? io.of('/game').sockets.get(player.socketId) : undefined;
+      if (older && older.id !== socket.id) {
+        (older as unknown as GameSocket).data = {};
+        older.emit('notice', {
+          text: 'You opened this game in another tab. This tab is now idle.',
+        });
+        older.disconnect(true);
+      }
       rooms.attachSocket(room, player, socket.id);
       socket.data = { code: room.code, playerId: player.id };
       void socket.join(room.code);
       sendRoom(room);
-      if (room.started) sendViews(room);
+      socket.to(room.code).emit('notice', { text: `${player.name} ${verb}.` });
+      if (room.started) {
+        const view = room.game?.viewFor(player.id);
+        if (view) socket.emit('view', { view, rev: view.rev });
+      }
       return {
         ok: true,
         code: room.code,
@@ -91,24 +124,24 @@ export function registerLobby(io: GameServer, rooms: RoomManager): void {
     on('room:create', roomCreateSchema, (m) => {
       if (current()) return { ok: false, error: 'You are already in a room. Leave it first.' };
       const r = rooms.createRoom(m.name, m.settings, m.password);
-      return r.ok ? seat(r.room, r.player) : r;
+      return r.ok ? seat(r.room, r.player, 'joined') : r;
     });
 
     on('room:join', roomJoinSchema, (m) => {
       if (current()) return { ok: false, error: 'You are already in a room. Leave it first.' };
       const r = rooms.joinRoom(m.code, m.name, m.password);
-      return r.ok ? seat(r.room, r.player) : r;
+      return r.ok ? seat(r.room, r.player, 'joined') : r;
     });
 
     on('room:rejoin', roomRejoinSchema, (m) => {
       const r = rooms.rejoin(m.code, m.token);
-      return r.ok ? seat(r.room, r.player) : r;
+      return r.ok ? seat(r.room, r.player, 'is back') : r;
     });
 
     on('room:settings', roomSettingsSchema, (m) => {
       const cur = current();
       if (!cur) return { ok: false, error: NOT_IN_ROOM };
-      const r = rooms.updateSettings(cur.room, cur.player.id, m.settings);
+      const r = rooms.updateSettings(cur.room, cur.player.id, m.settings, m.password);
       if (r.ok) sendRoom(cur.room);
       return r;
     });
@@ -116,13 +149,8 @@ export function registerLobby(io: GameServer, rooms: RoomManager): void {
     on('room:start', null, () => {
       const cur = current();
       if (!cur) return { ok: false, error: NOT_IN_ROOM };
-      if (cur.room.hostId !== cur.player.id)
-        return { ok: false, error: 'Only the host can start the game.' };
-      if (cur.room.started) return { ok: false, error: 'The game has already started.' };
-      const started = startGame(cur.room);
+      const started = rooms.start(cur.room, cur.player.id);
       if (!started.ok) return started;
-      cur.room.game = started.session;
-      cur.room.started = true;
       sendRoom(cur.room);
       sendViews(cur.room);
       return { ok: true };
@@ -142,16 +170,22 @@ export function registerLobby(io: GameServer, rooms: RoomManager): void {
       const cur = current();
       if (!cur) return { ok: false, error: NOT_IN_ROOM };
       if (!cur.room.game) return { ok: false, error: 'The game has not started yet.' };
-      const ack = cur.room.game.handleCommand(cur.player.id, command);
-      if (ack.ok) sendViews(cur.room);
-      return ack;
+      if (command.type === 'chat' && !chatBucket.take()) {
+        return { ok: false, error: 'You are chatting too fast.' };
+      }
+      rooms.touch(cur.room);
+      // On success the session pushes fresh views to everyone through its `changed` hook.
+      return cur.room.game.handleCommand(cur.player.id, command);
     });
 
     socket.on('disconnect', () => {
       const { code, playerId } = socket.data;
       if (!code || !playerId) return;
-      const room = rooms.detachSocket(code, playerId);
-      if (room) sendRoom(room);
+      const name = rooms.get(code)?.players.find((p) => p.id === playerId)?.name;
+      const room = rooms.detachSocket(code, playerId, socket.id);
+      if (!room) return;
+      sendRoom(room);
+      if (name) sendNotice(room, `${name} disconnected.`);
     });
   });
 }
