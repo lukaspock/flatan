@@ -51,6 +51,18 @@ export function bankRatioFor(view: PlayerView): number {
   return hasPort ? balance.portRatio : balance.bankRatio;
 }
 
+/**
+ * trade:accept for the open offer. When the server sends an offer id (view.tradeOffer.id) it is
+ * passed along as `offerId`, so a late click can never accept a newer offer by mistake. Written
+ * against a local type so it compiles whether or not shared declares the field yet.
+ */
+export function acceptCommand(view: PlayerView): Command {
+  const id = (view.tradeOffer as { id?: number } | undefined)?.id;
+  return (
+    id === undefined ? { type: 'trade:accept' } : { type: 'trade:accept', offerId: id }
+  ) as Command;
+}
+
 export const affordable = (view: PlayerView, cost: Bag) => bagHas(view.hand, cost);
 
 export function describeBag(bag: Bag): string {

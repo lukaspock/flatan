@@ -9,15 +9,22 @@ import { balance, type BalanceConfig } from '../config';
 import { bagAdd, bagGet, bagHas, bagSub, bagTotal } from '../bag';
 import { RESOURCES, type Bag, type GameState, type PlayerId } from '../types';
 import { getPlayer, missingText, playerName, requireMainPhase, cloneState } from './guards';
+import type { OpenTradeOffer } from '../view';
+import { isBlockaded } from './ships/shipUtils';
 import { defineHandler, fail, ok, type HandlerMap } from './types';
 
-/** Cards needed per card received from the bank: portRatio with a port, else bankRatio. */
+/**
+ * Cards needed per card received from the bank: portRatio with a port that is not blockaded
+ * (Plan 8.8: an enemy warship on a berth disables the harbour ratio), else bankRatio.
+ */
 export function bankRatio(
   state: GameState,
   playerId: PlayerId,
   config: BalanceConfig = balance,
 ): number {
-  const hasPort = Object.values(state.structures).some((s) => s.owner === playerId && s.port);
+  const hasPort = Object.entries(state.structures).some(
+    ([v, s]) => s.owner === playerId && s.port && !isBlockaded(state, v),
+  );
   return hasPort ? config.portRatio : config.bankRatio;
 }
 
@@ -85,7 +92,14 @@ export const handlers: HandlerMap = {
     if (!bagHas(me.hand, cmd.give)) return fail(missingText(me.hand, cmd.give));
 
     const next = cloneState(state);
-    next.tradeOffer = { from: playerId, give: { ...cmd.give }, get: { ...cmd.get } };
+    // state.rev + 1 is the rev this command will get in applyCommand, so it is unique per offer.
+    const offer: OpenTradeOffer = {
+      id: state.rev + 1,
+      from: playerId,
+      give: { ...cmd.give },
+      get: { ...cmd.get },
+    };
+    next.tradeOffer = offer;
     return ok(next, [
       {
         kind: 'trade-offer',
@@ -96,9 +110,12 @@ export const handlers: HandlerMap = {
     ]);
   }),
 
-  'trade:accept': defineHandler<'trade:accept'>((state, playerId) => {
-    const offer = state.tradeOffer;
+  'trade:accept': defineHandler<'trade:accept'>((state, playerId, cmd) => {
+    const offer: OpenTradeOffer | undefined = state.tradeOffer;
     if (!offer) return fail('There is no open offer to accept.');
+    if (cmd.offerId !== undefined && cmd.offerId !== offer.id) {
+      return fail('That offer is no longer open.');
+    }
     if (offer.from === playerId) return fail('You cannot accept your own offer.');
     if (state.turn.phase === 'ended') return fail('The game is over.');
 

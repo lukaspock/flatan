@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
 import { canEndTurn, canRoll } from './derive';
+import { attackKeyStep, canMoveStack } from './moves';
 
 /** Re-renders every `ms` milliseconds and returns the current time. */
 export function useNow(ms = 500): number {
@@ -33,7 +34,10 @@ const isTyping = (target: EventTarget | null) =>
     target.tagName === 'SELECT' ||
     target.isContentEditable);
 
-/** R = roll, E = end turn, Esc = cancel. Ignored while typing and when the action is not legal. */
+/**
+ * R = roll, E = end turn, M = move mode, A = attack (pick target / confirm), Esc = step back.
+ * Ignored while typing and when the action is not legal.
+ */
 export function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -53,6 +57,20 @@ export function useShortcuts() {
       } else if (key === 'e' && canEndTurn(view)) {
         e.preventDefault();
         void game.send({ type: 'turn:end' });
+      } else if (key === 'm' && canMoveStack(view, game.selection)) {
+        e.preventDefault();
+        game.setMode(game.mode === 'move' ? null : 'move');
+      } else if (key === 'a') {
+        const step = attackKeyStep(view, game.selection, game);
+        if (step.kind === 'none') return;
+        e.preventDefault();
+        if (step.kind === 'command') {
+          game.setTarget(null);
+          void game.send(step.command);
+        } else if (step.kind === 'target') {
+          game.setMode('attack');
+          game.setTarget(step.vertex);
+        } else game.setMode(game.mode === 'attack' ? null : 'attack');
       }
     };
     window.addEventListener('keydown', onKey);

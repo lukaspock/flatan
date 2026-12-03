@@ -94,6 +94,7 @@ export const handlers: HandlerMap = {
       },
       apply: (s) => {
         s.castle = true;
+        s.garrisonHeal = true; // flag only: units have no hit points to restore (see README)
       },
     }),
   ),

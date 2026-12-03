@@ -4,7 +4,14 @@ import { RESOURCES, type Bag, type Res, type TradeOffer } from '@catan/shared';
 import { useState } from 'react';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
-import { affordable, bankRatioFor, describeBag, playerById, resName } from './derive';
+import {
+  acceptCommand,
+  affordable,
+  bankRatioFor,
+  describeBag,
+  playerById,
+  resName,
+} from './derive';
 import { Marker } from './Marker';
 import { t } from './text';
 
@@ -36,7 +43,7 @@ export function OfferCard({ offer, compact = false }: { offer: TradeOffer; compa
           className="primary"
           disabled={!canAccept || inFlight > 0}
           title={canAccept ? undefined : t('trade.cantAfford')}
-          onClick={() => void send({ type: 'trade:accept' })}
+          onClick={() => void send(acceptCommand(view))}
         >
           {t('trade.accept')}
         </button>

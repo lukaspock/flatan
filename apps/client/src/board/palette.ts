@@ -33,6 +33,7 @@ export const COLOURS = {
   ink: 0x1d1a16,
   paper: 0xf6ecd0,
   hot: 0xc0392b,
+  attack: 0xff5a4d,
 } as const;
 
 /** "#rrggbb" or "#rgb" to 0xrrggbb. Falls back to grey on bad input. */

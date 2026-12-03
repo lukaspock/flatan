@@ -1,9 +1,12 @@
 // Dev harness for the board: open the client with `?harness=board` (optional: `&radius=15&explore=all`).
+// Add `&war=1` for raiders, an enemy road and a castle next to my units: select one of my stacks to
+// see its moves (green), enemies (red) and the path preview under the mouse.
 // It feeds <Board/> a deterministic mock PlayerView, so no server or lobby is needed.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { edgesOfVertex, hexCorners, parseHexId } from '@catan/shared';
 import { Board } from '../board';
 import type { BoardHandleWithDebug, BoardHints, BoardSelection } from '../board';
+import { hintsForStack, planStack } from '../ui/moves';
 import { makeMockView } from './mockView';
 
 type HintMode = 'none' | 'settlements' | 'roads' | 'stacks';
@@ -25,7 +28,8 @@ export function BoardHarness() {
   const params = new URLSearchParams(window.location.search);
   const [radius, setRadius] = useState(Number(params.get('radius')) || 8);
   const exploreAll = params.get('explore') === 'all';
-  const view = useMemo(() => makeMockView({ radius, exploreAll }), [radius, exploreAll]);
+  const war = params.get('war') === '1';
+  const view = useMemo(() => makeMockView({ radius, exploreAll, war }), [radius, exploreAll, war]);
   const [selection, setSelection] = useState<BoardSelection | null>(null);
   const [hover, setHover] = useState<BoardSelection | null>(null);
   const [mode, setMode] = useState<HintMode>('settlements');
@@ -33,6 +37,11 @@ export function BoardHarness() {
   const handle = useRef<BoardHandleWithDebug | null>(null);
 
   const hints = useMemo<BoardHints>(() => {
+    const plan = selection?.kind === 'stack' ? planStack(view, selection.id) : null;
+    if (plan) {
+      const ctx = { mode: null, target: null, moveUnits: null };
+      return hintsForStack(view, plan, ctx, hover);
+    }
     if (mode === 'none') return {};
     if (mode === 'stacks') {
       return {
@@ -54,7 +63,7 @@ export function BoardHarness() {
       if (s.owner === view.me) for (const e of edgesOfVertex(v)) if (!view.roads[e]) out.add(e);
     }
     return { edges: [...out] };
-  }, [mode, view]);
+  }, [mode, view, selection, hover]);
 
   useEffect(() => {
     (window as unknown as { __board?: unknown }).__board = handle;

@@ -35,6 +35,23 @@ export interface BalanceConfig {
     amphibiousMult: number;
     pillageThreshold: number;
     terrainBonus: { hills: number; mountains: number; wood: number };
+    /** Winner loses floor(units x enemyRollShare x winnerLossFactor). */
+    winnerLossFactor: number;
+    /** Attack multiplier of ships bombarding a coastal structure (damage to the garrison only). */
+    bombardMult: number;
+    /** counters[attackerType][enemyType] = multiplier; missing pairs count as 1. */
+    counters: Partial<Record<LandUnit, Partial<Record<LandUnit, number>>>>;
+    largestArmy: { minSupply: number; vp: number };
+    /** Master of the Seas: strictly the most warship value, at least `minValue` (Plan 8.11). */
+    masterOfTheSeas: { minValue: number; vp: number; warshipValue: Partial<Record<ShipUnit, number>> };
+  };
+  ships: {
+    /** Movement points of one step over a sea edge. */
+    stepCost: number;
+    /** Movement points of the ship when units disembark. */
+    unloadCost: number;
+    /** Cards per active trade route at the start of the owner's turn. */
+    routeIncome: number;
   };
   map: {
     bySize: Array<{ maxPlayers: number; radius: number }>;

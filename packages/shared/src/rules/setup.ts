@@ -9,7 +9,9 @@
 // resource per adjacent land hex. Fog during setup is handled by buildView, not here.
 import { balance, type BalanceConfig } from '../config';
 import { bagAdd } from '../bag';
-import { verticesOfEdge } from '../coords';
+import { edgesOfVertex, verticesOfEdge, verticesOfHex } from '../coords';
+import type { Command } from '../protocol';
+import { pick, type Rng } from '../rng';
 import {
   RESOURCES,
   LAND_UNITS,
@@ -103,6 +105,49 @@ export function secondSettlementPayout(state: GameState, vertex: VertexId): Bag 
     }
   }
   return payout;
+}
+
+/**
+ * A random LEGAL setup:place command for whoever must place next (settlement step or road step),
+ * used by the server when the setup timer runs out. Mirrors the checks of the handler below, so
+ * the command is accepted unless the board has no legal spot left (then undefined).
+ */
+export function randomSetupCommand(
+  state: GameState,
+  playerId: PlayerId,
+  rng: Rng,
+): Extract<Command, { type: 'setup:place' }> | undefined {
+  const setup = state.setup;
+  if (state.turn.phase !== 'setup' || !setup || setup.order[setup.step] !== playerId) {
+    return undefined;
+  }
+  if (setup.sub === 'road') {
+    const last = setup.lastVertex;
+    if (!last) return undefined;
+    const edges = edgesOfVertex(last)
+      .filter((e) => isValidEdge(e) && isLandEdge(state, e) && !state.roads[e])
+      .sort();
+    return edges.length > 0 ? { type: 'setup:place', edge: pick(rng, edges) } : undefined;
+  }
+  const me = state.players.find((p) => p.id === playerId);
+  if (!me) return undefined;
+  const isFirst = structuresOf(state, playerId).length === 0;
+  const candidates = new Set<VertexId>();
+  for (const [hexId, hex] of Object.entries(state.hexes)) {
+    if (hex.island !== me.homeIsland || hex.terrain === 'sea') continue;
+    for (const v of verticesOfHex(hexId)) candidates.add(v);
+  }
+  const legal = [...candidates]
+    .filter(
+      (v) =>
+        isValidVertex(v) &&
+        isLandVertex(state, v) &&
+        !state.structures[v] &&
+        !violatesDistanceRule(state, v) &&
+        (!isFirst || isCoastalVertex(state, v)),
+    )
+    .sort();
+  return legal.length > 0 ? { type: 'setup:place', vertex: pick(rng, legal) } : undefined;
 }
 
 function bagText(bag: Bag): string {

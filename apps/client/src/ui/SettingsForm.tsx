@@ -1,4 +1,5 @@
-// Room settings form (max players, seed, VP target, turn timer, fog, password).
+// Room settings form (max players, VP target, turn timer, fog, password). The map seed is
+// deliberately not shown anywhere: the server picks it and keeps it secret (it would reveal the dice).
 // Used in the lobby when creating a room and, for the host, while waiting for players
 // (wired to room:settings). The password can only be set when the room is created.
 import { DEFAULT_SETTINGS, settingsSchema, type Settings } from '@catan/shared';
@@ -6,7 +7,6 @@ import { t } from './text';
 
 export interface SettingsDraft {
   maxPlayers: number;
-  seed: string;
   vpTarget: number;
   turnSeconds: number;
   fog: boolean;
@@ -15,7 +15,6 @@ export interface SettingsDraft {
 
 export const defaultDraft = (): SettingsDraft => ({
   maxPlayers: DEFAULT_SETTINGS.maxPlayers,
-  seed: '',
   vpTarget: DEFAULT_SETTINGS.vpTarget,
   turnSeconds: DEFAULT_SETTINGS.turnSeconds,
   fog: DEFAULT_SETTINGS.fog,
@@ -24,7 +23,6 @@ export const defaultDraft = (): SettingsDraft => ({
 
 export const draftFromSettings = (s: Settings): SettingsDraft => ({
   maxPlayers: s.maxPlayers,
-  seed: s.seed === undefined ? '' : String(s.seed),
   vpTarget: s.vpTarget,
   turnSeconds: s.turnSeconds,
   fog: s.fog,
@@ -35,22 +33,14 @@ export const draftFromSettings = (s: Settings): SettingsDraft => ({
 export function draftToSettings(
   draft: SettingsDraft,
 ): { ok: true; settings: Settings } | { ok: false; error: string } {
-  const seedText = draft.seed.trim();
-  let seed: number | undefined;
-  if (seedText !== '') {
-    if (!/^\d+$/.test(seedText)) return { ok: false, error: t('set.badSeed') };
-    seed = Number(seedText);
-  }
   const parsed = settingsSchema.safeParse({
     maxPlayers: draft.maxPlayers,
-    seed,
     vpTarget: draft.vpTarget,
     turnSeconds: draft.turnSeconds,
     fog: draft.fog,
   });
   if (!parsed.success) {
-    const field = parsed.error.issues[0]?.path[0];
-    return { ok: false, error: field === 'seed' ? t('set.badSeed') : t('set.badNumber') };
+    return { ok: false, error: t('set.badNumber') };
   }
   return { ok: true, settings: parsed.data };
 }
@@ -106,15 +96,6 @@ export function SettingsForm({ draft, onChange, passwordMode, hasPassword, readO
             onChange={(e) => set('turnSeconds', num(e.target.value))}
           />
           <span className="small">{t('set.turnHint')}</span>
-        </label>
-        <label>
-          {t('set.seed')}
-          <input
-            inputMode="numeric"
-            value={draft.seed}
-            placeholder={t('set.seedHint')}
-            onChange={(e) => set('seed', e.target.value)}
-          />
         </label>
         <label className="check">
           <input

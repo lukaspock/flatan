@@ -1,0 +1,14 @@
+# Caddy 2: automatic HTTPS (Let's Encrypt) and WebSocket support out of the box.
+# Replace game.example.com by your domain; its DNS A/AAAA record must point at this server.
+#
+#   sudo cp Caddyfile.example /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#   (or, with Docker, see docs/DEPLOY.md section 2)
+game.example.com {
+	encode zstd gzip
+	reverse_proxy localhost:3000 {
+		# Sockets stay open for hours: do not cut idle upstream connections early.
+		transport http {
+			read_timeout 1h
+		}
+	}
+}

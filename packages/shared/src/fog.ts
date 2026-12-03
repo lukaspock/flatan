@@ -9,6 +9,9 @@ import type { PlayerView, ViewHex, ViewStack } from './view';
 import { refreshKnowledge } from './fog/knowledge';
 import { computeVisible, isLocationVisible, isVertexVisible } from './fog/vision';
 
+/** How many log lines a player's view carries (keeps the view under the 50 KB budget). */
+const VIEW_LOG_LIMIT = 80;
+
 export {
   computeVisible,
   hexesSeenFrom,
@@ -93,7 +96,9 @@ export function buildView(state: GameState, playerId: PlayerId): PlayerView {
     .map((e) => {
       const { at, ...rest } = e;
       return readable.has(e.id) && at ? { ...rest, at: [...at] } : rest;
-    });
+    })
+    // Only the newest lines travel to the client, so a view stays small in long games (Plan §14.9).
+    .slice(-VIEW_LOG_LIMIT);
 
   return {
     rev: state.rev,
@@ -108,6 +113,7 @@ export function buildView(state: GameState, playerId: PlayerId): PlayerView {
       idle: p.idle,
       vp: victoryPoints(state, p.id),
       cardCount: bagTotal(p.hand),
+      ...(p.eliminated ? { eliminated: true } : {}),
     })),
     turn: {
       activePlayer,

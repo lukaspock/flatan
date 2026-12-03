@@ -1,6 +1,7 @@
 // Who am I, which room am I in, and the latest view from the server.
 import type { PlayerView, RoomInfo } from '@catan/shared';
 import { create } from 'zustand';
+import { setViewSource } from './game';
 import { harnessSeed, installHarnessTransport } from './harness';
 
 export interface Identity {
@@ -39,7 +40,9 @@ interface SessionState {
 const seed = harnessSeed(); // null unless the dev-only ?harness=ui URL is used
 
 export const useSession = create<SessionState>((set, get) => ({
-  identity: seed ? { code: 'HARNES', playerId: 'p0', token: 'harness-token' } : loadIdentity(),
+  identity: seed
+    ? { code: 'HARNES', playerId: seed.view.me, token: 'harness-token' }
+    : loadIdentity(),
   room: seed?.room ?? null,
   view: seed?.view ?? null,
   setIdentity: (identity) => {
@@ -63,3 +66,10 @@ if (seed)
   installHarnessTransport((patch) =>
     useSession.setState((s) => (s.view ? { view: patch(s.view) } : s)),
   );
+
+setViewSource(() => useSession.getState().view);
+
+// Dev only: handy in the browser console and for the screenshot harness.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __session?: typeof useSession }).__session = useSession;
+}

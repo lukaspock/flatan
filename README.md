@@ -30,6 +30,37 @@ Environment variables (all optional): `PORT` (3000), `HOST` (0.0.0.0), `PUBLIC_O
 `MAX_ROOMS` (100), `ROOM_TTL_HOURS` (24), `LOG_LEVEL` (info), `ADMIN_TOKEN`.
 Set them with `cross-env`, e.g. `npx cross-env PORT=4000 npm start` (works on Windows too).
 
+## Testing
+
+```
+npm test             # Vitest unit tests (shared rules, server)
+npm run test:e2e     # Playwright smoke: builds, starts the server on a free port, two browsers
+npm run bots -- --players 8 --turns 100   # load sanity against a running server (npm start)
+```
+
+First time only: `npx playwright install chromium` (on Linux CI add `--with-deps`).
+`npm run test:e2e -- --no-build` reuses the existing build; extra flags go to Playwright
+(`--headed`, `--debug`). The e2e test drives lobby, roll and end turn through the real UI, places
+pieces through the Socket.IO protocol (the board is a WebGL canvas) and checks the HUD text and
+that the canvas is not blank.
+`npm run bots` starts headless bots that only use protocol commands and PlayerViews. It prints
+errors, command latency and the size of every player's view (budget 50 KB). To fill empty seats of a
+real lobby: `npm run bots -- --room ABC234 --fill 3 --url http://localhost:3000`.
+
+## Deployment
+
+Docker (image runs as a non-root user, data in the `/data` volume, health check on `/healthz`):
+
+```
+docker compose up -d --build          # http://localhost:3000, games stored in volume "catan-data"
+```
+
+Set `PUBLIC_ORIGIN` (and optionally `ADMIN_TOKEN`) in a `.env` file next to `docker-compose.yml`.
+Run exactly one instance. Reverse proxy examples: `Caddyfile.example`, `deploy/nginx.conf.example`
+(both forward WebSocket upgrades). Step-by-step guides for LAN play, a VPS with Docker + Caddy,
+Fly.io / Render / Railway and a cloudflared tunnel for a quick game with friends:
+[docs/DEPLOY.md](docs/DEPLOY.md) (with a German summary at the top).
+
 ## Repository layout and who edits what
 
 ```
@@ -91,3 +122,30 @@ Decisions taken by default (Plan section 17); change them behind config where no
 - Helmet CSP is disabled until the PixiJS renderer has been tested against a strict policy.
 - Seat colours come from the 8-colour palette in order; the UI adds a shape marker per colour.
 - Not built yet (later milestones): mapgen, game rules, fog, PixiJS board, persistence, Docker, timers.
+
+## Security model
+
+The server is authoritative. Clients only ever receive a `PlayerView` (built by `buildView`), never
+the `GameState`. What stays hidden, and the test that guards it:
+
+| Hidden from clients                                                                                           | Where it is enforced                                                   | Test                                                                |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Unexplored terrain, enemy pieces and the robber out of sight                                                  | `fog.ts` `buildView`                                                   | `packages/shared/src/fog/noLeak.test.ts`                            |
+| Terrain behind an id the player probes with `robber:move` (unexplored, sea, missing hex: one identical error) | `rules/robber.ts`                                                      | `fogProbe.test.ts` "same plain answer for unexplored land, ..."     |
+| Hidden pieces and unexplored spots in the error text of build, upgrade, setup, recruit, move, attack ...      | `hideErrorDetails` in `apps/server/src/game.ts` (one generic sentence) | `security.test.ts` "answers every probe ... with the same sentence" |
+| Map seed: sent only to the host, only in the lobby (`room` event); never after start, never in a view         | `toRoomInfo(room, viewerId)`, `lobby.ts` sends one copy per player     | `security.test.ts` "shows the map seed only to the host ..."        |
+| Secret PRNG seed (`rngSeed`), `rngState`: never sent                                                          | not part of `PlayerView` / `RoomInfo`                                  | same test (scans every packet for the numbers and for the keys)     |
+| Other players' hands (only a card count)                                                                      | `buildView`                                                            | `noLeak.test.ts`                                                    |
+| Reconnect tokens, room passwords                                                                              | never in `RoomInfo`; passwords only set by the host                    | `security.test.ts` "changes the room password only for the host"    |
+
+Other rules of the protocol:
+
+- Every inbound payload is validated with the zod schemas; 20 requests/s per socket, 100 kB payload cap.
+- `trade:accept` may carry `offerId` (the `tradeOffer.id` of the view); a stale id is refused.
+- `room:rejoin` (and join) of a started game answers with a fresh full `view` carrying the current
+  `rev`, which may equal the rev the client already has. Clients must accept an equal rev.
+- If a setup or turn timer runs out the server plays for the player: random legal setup placement
+  (`randomSetupCommand`), roll, robber to an explored land hex, end turn. Discards are applied
+  automatically on a 7, so no pending state can block a turn.
+- Error text may describe only what the player can see. Out of fog, `robber:move` steals from a
+  random building owner if any, so a probe reveals nothing but its own success.

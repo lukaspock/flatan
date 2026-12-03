@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bagTotal } from '../bag';
+import { buildView } from '../fog';
 import {
   applyErr,
   applyOk,
@@ -92,12 +93,41 @@ describe('player offers', () => {
 
   it('opens an offer, and another player accepts it out of turn', () => {
     const { state: open, events } = applyOk(game(), 'p1', offer);
-    expect(open.tradeOffer).toEqual({ from: 'p1', give: { wood: 1 }, get: { ore: 1 } });
+    expect(open.tradeOffer).toMatchObject({ from: 'p1', give: { wood: 1 }, get: { ore: 1 } });
+    expect(typeof (open.tradeOffer as { id?: number }).id).toBe('number');
     expect(events[0]?.public).toBe(true);
     const { state } = applyOk(open, 'p2', { type: 'trade:accept' });
     expect(state.players[0]?.hand).toEqual({ wood: 1, ore: 1 });
     expect(state.players[1]?.hand).toEqual({ ore: 1, wood: 1 });
     expect(state.tradeOffer).toBeUndefined();
+  });
+
+  it('trade:accept checks the offerId when given and works without it', () => {
+    const open = applyOk(game(), 'p1', offer).state;
+    const id = (open.tradeOffer as { id?: number }).id as number;
+    expect(applyErr(open, 'p2', { type: 'trade:accept', offerId: id + 1 })).toMatch(
+      /no longer open/,
+    );
+    expect(applyOk(open, 'p2', { type: 'trade:accept', offerId: id }).state.tradeOffer).toBe(
+      undefined,
+    );
+    expect(applyOk(open, 'p2', { type: 'trade:accept' }).state.tradeOffer).toBe(undefined);
+  });
+
+  it('a late accept of an old offer id cannot hit a newer offer', () => {
+    const first = applyOk(game(), 'p1', offer).state;
+    const oldId = (first.tradeOffer as { id?: number }).id as number;
+    const cancelled = applyOk(first, 'p1', { type: 'trade:cancel' }).state;
+    const second = applyOk(cancelled, 'p1', offer).state;
+    expect((second.tradeOffer as { id?: number }).id).not.toBe(oldId);
+    expect(applyErr(second, 'p2', { type: 'trade:accept', offerId: oldId })).toMatch(
+      /no longer open/,
+    );
+  });
+
+  it('shows the offer id in the view', () => {
+    const open = applyOk(game(), 'p1', offer).state;
+    expect(buildView(open, 'p2').tradeOffer?.id).toBe((open.tradeOffer as { id?: number }).id);
   });
 
   it('allows only one open offer', () => {

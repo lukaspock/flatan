@@ -1,0 +1,22 @@
+# Render Blueprint: copy to render.yaml in the repo root and connect the repo in the Render
+# dashboard (New > Blueprint). Persistent disks need a paid instance type ("starter" or higher).
+services:
+  - type: web
+    name: catan-seas
+    runtime: docker
+    plan: starter
+    numInstances: 1          # single instance only: rooms live in memory
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: '3000'
+      - key: DATA_DIR
+        value: /data
+      - key: PUBLIC_ORIGIN
+        sync: false            # set to https://<your-service>.onrender.com in the dashboard
+      - key: ADMIN_TOKEN
+        generateValue: true
+    disk:
+      name: catan-data
+      mountPath: /data
+      sizeGB: 1

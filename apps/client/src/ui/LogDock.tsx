@@ -4,12 +4,14 @@ import { MAX_CHAT_LENGTH, type LogEntry } from '@catan/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
+import { combatOutcome, isCombatEntry } from './combat';
 import { t } from './text';
 
 const isChat = (e: LogEntry) => e.kind === 'chat';
 
 function Lines({ entries, empty }: { entries: LogEntry[]; empty: string }) {
   const end = useRef<HTMLLIElement>(null);
+  const view = useSession((s) => s.view);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [entries.length]);
@@ -17,7 +19,10 @@ function Lines({ entries, empty }: { entries: LogEntry[]; empty: string }) {
     <ul className="log-lines">
       {entries.length === 0 && <li className="muted">{empty}</li>}
       {entries.map((e) => (
-        <li key={e.id} className={`log-${e.kind}`}>
+        <li
+          key={e.id}
+          className={`log-${e.kind}${view && isCombatEntry(e) ? ` log-combat log-${combatOutcome(e, view)}` : ''}`}
+        >
           {e.text}
         </li>
       ))}

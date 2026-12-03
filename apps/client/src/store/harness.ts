@@ -12,7 +12,9 @@ import {
   type Command,
   type Ack,
 } from '@catan/shared';
+import { makeMockView } from '../dev/mockView';
 import { setTransport } from './game';
+import { pathCost } from '../ui/moves';
 import { toastInfo } from './toasts';
 
 export function harnessRequested(): boolean {
@@ -22,11 +24,71 @@ export function harnessRequested(): boolean {
 
 const NAMES = ['Kim', 'Alex', 'Robin', 'Sam', 'Jo', 'Lee', 'Max', 'Ada'];
 
+/**
+ * A full archipelago view (stacks, ships, castles, enemy raiders, fog) for the ?harness=ui game
+ * screen: add `&units=1` to the URL. Only referenced in dev builds, so it is tree-shaken out.
+ */
+function buildWarView(opts: { players: number; phase: TurnPhase; over: boolean }): PlayerView {
+  const base = makeMockView({ radius: 8, war: true });
+  const extra = Array.from({ length: Math.max(0, opts.players - base.players.length) }, (_, i) => ({
+    id: `p${base.players.length + i + 1}`,
+    name: NAMES[base.players.length + i] ?? `P${i}`,
+    colour: PLAYER_COLOURS[base.players.length + i] ?? '#888',
+    connected: true,
+    idle: false,
+    vp: 3,
+    cardCount: 5,
+  }));
+  const logLine = (id: number, kind: string, text: string, actor?: string) => ({
+    id,
+    rev: 7,
+    kind,
+    text,
+    public: true,
+    ...(actor ? { actor } : {}),
+  });
+  return {
+    ...base,
+    gameId: 'harness',
+    settings: { ...base.settings, maxPlayers: opts.players },
+    players: [...base.players, ...extra],
+    turn: {
+      activePlayer: base.me,
+      phase: opts.phase,
+      n: 4,
+      timerEndsAt: Date.now() + 75_000,
+      lastRoll: opts.phase === 'roll' ? undefined : { dice: [3, 4], total: 7 },
+    },
+    winner: opts.over ? 'p2' : undefined,
+    hand: { wood: 6, brick: 4, wool: 5, grain: 4, ore: 5 },
+    tradeOffer: { from: 'p2', give: { ore: 1 }, get: { wood: 1 }, id: 1 },
+    log: [
+      logLine(1, 'roll', 'Bo rolled 7.'),
+      logLine(
+        2,
+        'battle',
+        "Bo attacked Ada's 2 Infantry with 3 Infantry: the attackers win (9 against 6). Attackers lost 1 Infantry, defenders lost 2 Infantry.",
+        'p2',
+      ),
+      logLine(
+        3,
+        'battle',
+        "Ada attacked Cy's 1 Frigate with 2 Frigate: the defenders hold (7 against 9). Attackers lost 2 Frigate, defenders lost 0.",
+        base.me,
+      ),
+      logLine(4, 'recruit', 'Ada recruited 1 Cavalry.', base.me),
+    ],
+  };
+}
+
 export function buildMockView(opts: {
   players: number;
   phase: TurnPhase;
   over: boolean;
+  /** Use the archipelago scenario with armies and fleets instead of the tiny 5-hex map. */
+  units?: boolean;
 }): PlayerView {
+  if (opts.units) return buildWarView(opts);
   const hexes = [
     { q: 0, r: 0, terrain: 'wood' as const, number: 8 },
     { q: 1, r: 0, terrain: 'brick' as const, number: 5 },
@@ -88,14 +150,19 @@ export function harnessSeed(): { room: RoomInfo; view: PlayerView } | null {
   const q = new URLSearchParams(window.location.search);
   const players = Math.min(8, Math.max(2, Number(q.get('players')) || 6));
   const phase = (q.get('phase') as TurnPhase | null) ?? 'main';
-  const view = buildMockView({ players, phase, over: q.get('over') === '1' });
+  const view = buildMockView({
+    players,
+    phase,
+    over: q.get('over') === '1',
+    units: q.get('units') === '1',
+  });
   const room: RoomInfo = {
     code: 'HARNES',
-    hostId: 'p0',
+    hostId: view.me,
     started: true,
     hasPassword: false,
     settings: view.settings,
-    players: view.players.map((p) => ({ ...p, isHost: p.id === 'p0' })),
+    players: view.players.map((p) => ({ ...p, isHost: p.id === view.me })),
   };
   return { room, view };
 }
@@ -135,6 +202,47 @@ export function installHarnessTransport(apply: (patch: (v: PlayerView) => Player
           },
         ],
       }));
+      return { ok: true };
+    }
+    if (command.type === 'move') {
+      apply((v) => {
+        const stack = v.stacks[command.stackId];
+        const dest = command.path[command.path.length - 1];
+        if (!stack || !dest) return v;
+        const cost = pathCost(v, stack, command.path);
+        return {
+          ...v,
+          rev: v.rev + 1,
+          stacks: {
+            ...v.stacks,
+            [stack.id]: { ...stack, vertex: dest, mpLeft: Math.max(0, (stack.mpLeft ?? 0) - cost) },
+          },
+        };
+      });
+      return { ok: true };
+    }
+    if (command.type === 'attack') {
+      apply((v) => {
+        const stack = v.stacks[command.stackId];
+        if (!stack) return v;
+        const id = v.log.length + 1;
+        return {
+          ...v,
+          rev: v.rev + 1,
+          stacks: { ...v.stacks, [stack.id]: { ...stack, mpLeft: 0 } },
+          log: [
+            ...v.log,
+            {
+              id,
+              rev: v.rev + 1,
+              kind: 'battle',
+              actor: v.me,
+              public: true,
+              text: 'You attacked: the attackers win (11 against 7). Attackers lost 1 Infantry, defenders lost 2 Infantry.',
+            },
+          ],
+        };
+      });
       return { ok: true };
     }
     toastInfo(`Harness: ${command.type} sent`);

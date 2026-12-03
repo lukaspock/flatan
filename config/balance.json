@@ -44,8 +44,18 @@
     "loserLossRatio": 0.7,
     "amphibiousMult": 0.75,
     "pillageThreshold": 6,
-    "terrainBonus": { "hills": 1, "mountains": 2, "wood": 1 }
+    "terrainBonus": { "hills": 1, "mountains": 2, "wood": 1 },
+    "winnerLossFactor": 0.5,
+    "bombardMult": 0.5,
+    "counters": {
+      "cavalry": { "archer": 1.5, "siege": 1.5, "infantry": 0.75 },
+      "infantry": { "cavalry": 1.5 },
+      "archer": { "infantry": 1.5 }
+    },
+    "largestArmy": { "minSupply": 5, "vp": 2 },
+    "masterOfTheSeas": { "minValue": 3, "vp": 2, "warshipValue": { "frigate": 1, "galleon": 2 } }
   },
+  "ships": { "stepCost": 1, "unloadCost": 1, "routeIncome": 1 },
   "map": {
     "bySize": [
       { "maxPlayers": 3, "radius": 8 },

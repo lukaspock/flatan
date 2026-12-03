@@ -1,0 +1,27 @@
+# docker compose up -d --build
+# Game on http://localhost:3000. Games are stored in the named volume "catan-data".
+services:
+  catan:
+    build: .
+    image: catan-seas:latest
+    restart: unless-stopped
+    ports:
+      # Behind a reverse proxy on the same host set BIND_ADDRESS=127.0.0.1 in .env so only the proxy
+      # can reach the game port.
+      - '${BIND_ADDRESS:-0.0.0.0}:${PORT:-3000}:3000'
+    environment:
+      PORT: 3000
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+      # Public address players use, e.g. https://game.example.com (no trailing slash). Used for CORS.
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      MAX_ROOMS: ${MAX_ROOMS:-100}
+      ROOM_TTL_HOURS: ${ROOM_TTL_HOURS:-24}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Optional: set a long random string to enable GET /admin/rooms and DELETE /admin/rooms/:code.
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    volumes:
+      - catan-data:/data
+
+volumes:
+  catan-data:

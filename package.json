@@ -19,10 +19,13 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "bots": "tsx scripts/bots.mjs",
+    "test:e2e": "node scripts/e2e.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",

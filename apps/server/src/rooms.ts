@@ -73,12 +73,19 @@ export function freeColour(players: RoomPlayer[]): string {
   return PLAYER_COLOURS.find((c) => !used.has(c)) ?? PLAYER_COLOURS[0];
 }
 
-export function toRoomInfo(room: Room): RoomInfo {
+/**
+ * What one viewer may know about the room. The map seed lets anybody rebuild the whole map, so
+ * only the host sees it, and only in the lobby (it is their own setting). Nobody gets it once the
+ * game has started, and without a viewer (admin list, tests) it is never included.
+ */
+export function toRoomInfo(room: Room, viewerId?: string): RoomInfo {
+  const { seed, ...publicSettings } = room.settings;
+  const showSeed = viewerId !== undefined && viewerId === room.hostId && !room.started;
   return {
     code: room.code,
     hostId: room.hostId,
     started: room.started,
-    settings: room.settings,
+    settings: showSeed && seed !== undefined ? { ...publicSettings, seed } : publicSettings,
     hasPassword: Boolean(room.password),
     players: room.players.map((p) => ({
       id: p.id,

@@ -87,6 +87,8 @@ export interface PlayerState {
   connected: boolean;
   idle: boolean;
   homeIsland: number;
+  /** Set by rules/units when the player has no structures and no units left (Plan 8.8). */
+  eliminated?: boolean;
 }
 
 /** Game settings (no password: that is a room concern, see protocol.ts). */
@@ -129,6 +131,8 @@ export interface TradeRoute {
   shipStack: string;
   portA: VertexId;
   portB: VertexId;
+  /** Resource the owner wants from this route each turn (default: the one they hold least of). */
+  choice?: Res;
 }
 
 /** Last-seen snapshot of a structure the player cannot currently see. */
@@ -206,4 +210,8 @@ export interface GameState {
   knowledge: Record<PlayerId, Knowledge>;
   log: LogEntry[];
   winner?: PlayerId;
+  /** Holder of the Largest Army bonus (rules/units/army.ts keeps it up to date). */
+  largestArmy?: PlayerId;
+  /** Counter for unique stack ids (rules/units/stacks.ts). */
+  stackSeq?: number;
 }

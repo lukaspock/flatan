@@ -8,6 +8,7 @@ import {
   hexId,
   hexesOfVertex,
   hexesWithin,
+  edgesOfVertex,
   neighbourVertices,
   parseHexId,
 } from '@catan/shared';
@@ -33,6 +34,8 @@ export interface MockOptions {
   seed?: number;
   /** Mark the whole map as explored (stress test: every hex is drawn). */
   exploreAll?: boolean;
+  /** Put an enemy raiding party, an enemy road and a hostile castle next to my units (combat demo). */
+  war?: boolean;
 }
 
 const NUMBERS = [5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11];
@@ -202,6 +205,25 @@ export function makeMockView(opts: MockOptions = {}): PlayerView {
     );
     addStack('s-galleon', me, farSea(harbour, 5), { galleon: 1 });
     addStack('s-scout', me, farSea(harbour, 9), { scoutShip: 1 });
+  }
+  if (opts.war) {
+    // raiders camp next to my cavalry; one of their roads and a castle city lie within reach
+    const free = (v: VertexId) =>
+      landCount(v) > 0 && !structures[v] && !Object.values(stacks).some((s) => s.vertex === v);
+    const camp = neighbourVertices(myThird as VertexId).find(free);
+    if (camp) addStack('e-raiders', 'p2', camp, { infantry: 2, archer: 1 });
+    const spare = edgesOfVertex(myThird as VertexId).find(
+      (e) => !roads[e] && e.split('|').some((h) => isLand(h)),
+    );
+    if (spare) roads[spare] = { owner: 'p2' };
+    const ring = new Set([myCity as VertexId, ...neighbourVertices(myCity as VertexId)]);
+    const hill = neighbourVertices(myCity as VertexId)
+      .flatMap((n) => neighbourVertices(n))
+      .find((v) => !ring.has(v) && free(v) && landCount(v) === 3);
+    if (hill) {
+      structures[hill] = { owner: 'p2', kind: 'city', port: false, castle: true };
+      addStack('e-garrison', 'p2', hill, { infantry: 3 });
+    }
   }
   const enemyCity = homeVertices.p2?.[1] as VertexId;
   addStack('e-army', 'p2', neighbourVertices(enemyCity)[0] as VertexId, {

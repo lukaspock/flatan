@@ -3,6 +3,7 @@
 import { useShortcuts } from '../ui/hooks';
 import { ActionBar } from '../ui/ActionBar';
 import { BoardSlot } from '../ui/BoardSlot';
+import { CombatToasts } from '../ui/CombatToasts';
 import { DiscardDialog } from '../ui/DiscardDialog';
 import { GameOver } from '../ui/GameOver';
 import { HandBar } from '../ui/HandBar';
@@ -23,6 +24,7 @@ export function Game() {
         </aside>
         <div className="game-board">
           <BoardSlot />
+          <CombatToasts />
           <OfferBanner />
         </div>
         <aside className="game-right">

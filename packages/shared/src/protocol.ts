@@ -91,7 +91,12 @@ const move = z.object({
 });
 const attack = z.object({ type: z.literal('attack'), stackId: id, targetVertex: id });
 const pillage = z.object({ type: z.literal('pillage'), stackId: id, edge: id });
-const load = z.object({ type: z.literal('load'), stackId: id, shipId: id });
+const load = z.object({
+  type: z.literal('load'),
+  stackId: id,
+  shipId: id,
+  units: unitCountsSchema.optional(), // default: the whole stack (must fit on board)
+});
 const unload = z.object({
   type: z.literal('unload'),
   shipId: id,
@@ -103,13 +108,19 @@ const colonize = z.object({ type: z.literal('colonize'), transportId: id });
 // Trade
 const tradeBank = z.object({ type: z.literal('trade:bank'), give: bagSchema, get: bagSchema });
 const tradeOffer = z.object({ type: z.literal('trade:offer'), give: bagSchema, get: bagSchema });
-const tradeAccept = z.object({ type: z.literal('trade:accept') });
+const tradeAccept = z.object({
+  type: z.literal('trade:accept'),
+  /** Id of the offer being accepted (tradeOffer.id in the view). Optional for old clients. */
+  offerId: z.number().int().min(0).optional(),
+});
 const tradeCancel = z.object({ type: z.literal('trade:cancel') });
 const routeAssign = z.object({
   type: z.literal('route:assign'),
   shipId: id,
   portA: id,
   portB: id,
+  /** Resource this route pays each turn (default: the one you hold least of). */
+  choice: z.enum(['wood', 'brick', 'wool', 'grain', 'ore']).optional(),
 });
 
 export const commandSchema = z.discriminatedUnion('type', [
@@ -227,7 +238,12 @@ export interface RoomInfo {
 }
 
 export interface ServerToClientEvents {
-  /** Sent to each player after every applied command; contains only what that player may know. */
+  /**
+   * Sent to each player after every applied command; contains only what that player may know.
+   * Also sent as a fresh FULL view right after room:join / room:rejoin of a started game, with
+   * the SAME rev the client may already hold: clients must accept a view whose rev is equal to
+   * the one they have (never drop it as a duplicate), because their local state may be stale.
+   */
   view: (payload: { view: PlayerView; rev: number }) => void;
   room: (info: RoomInfo) => void;
   error: (payload: { message: string }) => void;
@@ -243,3 +259,6 @@ export interface ClientToServerEvents {
   'room:leave': (ack: (r: Ack) => void) => void;
   command: (cmd: Command, ack: (r: Ack) => void) => void;
 }
+
+// Server helper re-exported here so the server can reach it through '@catan/shared'.
+export { randomSetupCommand } from './rules/setup';

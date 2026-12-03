@@ -35,7 +35,12 @@ const NOT_IN_ROOM = 'You are not in a room.';
 export function registerLobby(io: GameServer, rooms: RoomManager): void {
   const nsp = io.of('/game') as unknown as GameServer;
 
-  const sendRoom = (room: Room) => nsp.to(room.code).emit('room', toRoomInfo(room));
+  // One message per player: the host's copy may carry the map seed, nobody else's ever does.
+  const sendRoom = (room: Room) => {
+    for (const p of room.players) {
+      if (p.socketId) nsp.to(p.socketId).emit('room', toRoomInfo(room, p.id));
+    }
+  };
   const sendViews = (room: Room) =>
     broadcastViews(room.players, room.game, (socketId, payload) =>
       nsp.to(socketId).emit('view', payload),
@@ -117,7 +122,7 @@ export function registerLobby(io: GameServer, rooms: RoomManager): void {
         code: room.code,
         playerId: player.id,
         token: player.token,
-        room: toRoomInfo(room),
+        room: toRoomInfo(room, player.id),
       };
     };
 

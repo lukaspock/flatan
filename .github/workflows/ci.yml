@@ -18,3 +18,67 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Chromium and system libraries
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install system libraries only (browser came from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run test:e2e
+        env:
+          CI: 'true'
+          E2E_OUTPUT_DIR: ${{ github.workspace }}/e2e-output
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e-output
+          if-no-files-found: ignore
+          retention-days: 7
+
+  bots:
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Load sanity (8 bots, 100 turns)
+        run: |
+          node apps/server/dist/index.js &
+          SERVER=$!
+          for i in $(seq 1 50); do curl -sf http://127.0.0.1:3000/healthz && break; sleep 0.5; done
+          npm run bots -- --url http://127.0.0.1:3000 --players 8 --turns 100
+          STATUS=$?
+          kill $SERVER
+          exit $STATUS
+        env:
+          DATA_DIR: ${{ runner.temp }}/catan-data
+          LOG_LEVEL: warn

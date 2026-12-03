@@ -35,7 +35,6 @@ import { hitTest } from './hit';
 import type { HitContext, StackPoint } from './hit';
 import { COLOURS, TEXT_FONT, hashString, parseColour, shapeIndex } from './palette';
 import {
-  buildGhostStackArt,
   buildStackArt,
   drawEdgeHint,
   drawGhostRing,
@@ -46,6 +45,7 @@ import {
   stackTotal,
   stackTypes,
 } from './pieces';
+import { stackAnchors } from './stackLayout';
 import type { BoardHints, BoardSelection } from './types';
 import { hexPoints } from './art';
 
@@ -105,6 +105,7 @@ export class BoardRenderer {
   private hintG = new Graphics();
   private hoverG = new Graphics();
   private selectG = new Graphics();
+  private pathTag = new Container();
 
   // registries (key -> display object); each also feeds the cull list
   private tiles: Registry = new Map();
@@ -221,7 +222,8 @@ export class BoardRenderer {
       this.labelLayer,
       this.overlayLayer,
     );
-    this.overlayLayer.addChild(this.hintG, this.hoverG, this.selectG);
+    this.pathTag.visible = false;
+    this.overlayLayer.addChild(this.hintG, this.hoverG, this.selectG, this.pathTag);
     this.app.stage.addChild(this.world);
     this.updateBounds();
   }
@@ -305,10 +307,10 @@ export class BoardRenderer {
   setHints(hints: BoardHints | undefined): void {
     this.hints = hints ?? {};
     const h = this.hit;
-    h.hintVertices = new Set(this.hints.vertices);
-    h.hintEdges = new Set(this.hints.edges);
-    h.hintHexes = new Set(this.hints.hexes);
-    h.hintStacks = new Set(this.hints.stacks);
+    h.hintVertices = new Set([...(hints?.vertices ?? []), ...(hints?.attackVertices ?? [])]);
+    h.hintEdges = new Set([...(hints?.edges ?? []), ...(hints?.pillageEdges ?? [])]);
+    h.hintHexes = new Set(hints?.hexes);
+    h.hintStacks = new Set([...(hints?.stacks ?? []), ...(hints?.attackStacks ?? [])]);
     this.redrawHints();
     this.redrawSelection();
     this.requestRender();
@@ -448,8 +450,9 @@ export class BoardRenderer {
 
     // --- ghosts (last seen) - never drawn where a live piece exists
     const ghostWanted = new Set<string>();
+    const liveStackVertices = new Set(Object.values(view.stacks).map((s) => s.vertex));
     for (const [id, gh] of Object.entries(view.ghosts)) {
-      if (view.structures[id] || view.roads[id]) continue;
+      if (view.structures[id] || view.roads[id] || liveStackVertices.has(id)) continue;
       const info = this.info(gh.owner);
       const isEdge = id.split('|').length === 2;
       const p = isEdge ? edgeSegment(id).mid : vertexPos(id);
@@ -470,13 +473,10 @@ export class BoardRenderer {
             drawRoad(g, edgeSegment(id), info.colour);
             c.addChild(g);
           } else if (gh.kind === 'stack') {
-            const art = buildGhostStackArt(gh.level, info.colour, info.shape);
-            art.position.set(p.x, p.y);
+            const art = buildStackArt([], gh.level, info.colour, info.shape, 0, true);
+            const at = stackAnchors(p, 1, false)[0] ?? p;
+            art.position.set(at.x, at.y);
             c.addChild(art);
-            const ring = new Graphics();
-            ring.position.set(p.x, p.y);
-            drawGhostRing(ring, 17);
-            c.addChild(ring);
           } else {
             const body = new Container();
             body.position.set(p.x, p.y);
@@ -506,13 +506,11 @@ export class BoardRenderer {
     this.stackPos.clear();
     for (const [vertex, ids] of perVertex) {
       ids.sort();
-      const base = vertexPos(vertex);
-      const onStructure = !!view.structures[vertex];
+      const anchors = stackAnchors(vertexPos(vertex), ids.length, !!view.structures[vertex]);
       ids.forEach((sid, i) => {
         const s = view.stacks[sid];
         if (!s) return;
-        const x = base.x + (onStructure ? 26 : 0) + (i - (ids.length - 1) / 2) * 30;
-        const y = base.y + (onStructure ? -16 : 0);
+        const { x, y } = anchors[i] ?? vertexPos(vertex);
         stackWanted.add(sid);
         stackPoints.push({ id: sid, x, y });
         this.stackPos.set(sid, { x, y });
@@ -526,7 +524,7 @@ export class BoardRenderer {
             stackTotal(s.units),
             info.colour,
             info.shape,
-            cargo > 0,
+            cargo,
             false,
           );
           art.position.set(x, y);
@@ -723,6 +721,13 @@ export class BoardRenderer {
       g.circle(p.x, p.y, 3.2).fill(COLOURS.hint);
     }
     for (const id of h.edges ?? []) drawEdgeHint(g, edgeSegment(id), COLOURS.hint);
+    for (const id of h.pillageEdges ?? []) drawEdgeHint(g, edgeSegment(id), COLOURS.attack);
+    for (const id of h.attackVertices ?? []) {
+      const p = vertexPos(id);
+      g.circle(p.x, p.y, 15)
+        .fill({ color: COLOURS.attack, alpha: 0.22 })
+        .stroke({ color: COLOURS.attack, width: 2.8 });
+    }
     for (const id of h.hexes ?? []) {
       const p = hexPos(id);
       g.poly(hexPoints(p.x, p.y, HEX_SIZE - 4))
@@ -733,6 +738,11 @@ export class BoardRenderer {
       const p = this.stackPos.get(id);
       if (p) g.circle(p.x, p.y, 23).stroke({ color: COLOURS.hint, width: 3 });
     }
+    for (const id of h.attackStacks ?? []) {
+      const p = this.stackPos.get(id);
+      if (p) g.circle(p.x, p.y, 23).stroke({ color: COLOURS.attack, width: 3.2 });
+    }
+    if (h.focusVertex) this.drawCrosshair(g, vertexPos(h.focusVertex));
     const path = h.path ?? [];
     for (let i = 0; i + 1 < path.length; i++) {
       const a = vertexPos(path[i] as string);
@@ -749,9 +759,55 @@ export class BoardRenderer {
       g.circle(last.x, last.y, 7)
         .fill({ color: COLOURS.hintPath, alpha: 0.9 })
         .stroke({ color: COLOURS.ink, width: 1.5 });
+      this.showPathLabel(h.pathLabel, last);
+    } else {
+      this.showPathLabel(undefined, { x: 0, y: 0 });
     }
     this.hintG.visible = true;
     this.redrawHover();
+  }
+
+  /** Red crosshair on the attack target the player picked. */
+  private drawCrosshair(g: Graphics, p: { x: number; y: number }): void {
+    g.circle(p.x, p.y, 19).stroke({ color: COLOURS.attack, width: 3 });
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      g.moveTo(p.x + dx * 14, p.y + dy * 14)
+        .lineTo(p.x + dx * 25, p.y + dy * 25)
+        .stroke({ color: COLOURS.attack, width: 3, cap: 'round' });
+    }
+  }
+
+  /** "1.5 MP left" tag next to the end of the path preview. */
+  private showPathLabel(text: string | undefined, at: { x: number; y: number }): void {
+    const tag = this.pathTag;
+    if (!text) {
+      tag.visible = false;
+      return;
+    }
+    if (tag.children.length === 0) {
+      const bg = new Graphics();
+      const label = new Text({
+        text: '',
+        style: { fontFamily: TEXT_FONT, fontWeight: '800', fontSize: 12, fill: 0xfff1a8 },
+        resolution: 3,
+      });
+      label.anchor.set(0, 0.5);
+      tag.addChild(bg, label);
+    }
+    const [bg, label] = tag.children as [Graphics, Text];
+    label.text = text;
+    label.position.set(8, 0);
+    bg.clear()
+      .roundRect(0, -10, label.width + 16, 20, 10)
+      .fill({ color: 0x14110d, alpha: 0.86 })
+      .stroke({ color: COLOURS.hintPath, width: 1.2 });
+    tag.position.set(at.x + 14, at.y - 22);
+    tag.visible = true;
   }
 
   private drawTarget(
@@ -962,6 +1018,9 @@ export class BoardRenderer {
       h.edges?.length ||
       h.hexes?.length ||
       h.stacks?.length ||
+      h.attackVertices?.length ||
+      h.attackStacks?.length ||
+      h.pillageEdges?.length ||
       h.path?.length
     );
   }

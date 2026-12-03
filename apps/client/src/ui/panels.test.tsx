@@ -228,13 +228,12 @@ describe('keyboard shortcuts', () => {
 });
 
 describe('settings draft', () => {
-  it('accepts defaults and an empty seed', () => {
+  it('accepts defaults and never carries a seed', () => {
     const res = draftToSettings(defaultDraft());
-    expect(res.ok && res.settings.seed).toBeUndefined();
+    expect(res.ok && 'seed' in res.settings).toBe(false);
   });
 
   it('rejects bad values with plain-language errors', () => {
-    expect(draftToSettings({ ...defaultDraft(), seed: 'abc' })).toMatchObject({ ok: false });
     expect(draftToSettings({ ...defaultDraft(), vpTarget: 99 })).toMatchObject({ ok: false });
     expect(PLAYER_COLOURS.length).toBe(8);
   });

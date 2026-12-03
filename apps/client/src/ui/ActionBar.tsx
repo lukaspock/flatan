@@ -14,6 +14,8 @@ import {
   isRobberPhase,
 } from './derive';
 import { RobberPicker } from './RobberPicker';
+import { StackPanel } from './StackPanel';
+import { StructurePanel } from './StructurePanel';
 import { t } from './text';
 
 function ActionButton({ action, busy }: { action: LegalAction; busy: boolean }) {
@@ -42,6 +44,8 @@ export function ActionBar() {
   const robber = isRobberPhase(view);
   const actions = robber ? [] : actionsFor(view, selection);
   const busy = inFlight > 0;
+  const ownStructure =
+    selection?.kind === 'vertex' && view.structures[selection.id]?.owner === view.me;
 
   let status: string | null = null;
   if (view.winner) status = null;
@@ -92,7 +96,11 @@ export function ActionBar() {
                   {t('act.cancel')}
                 </button>
               </div>
-              {actions.length === 0 ? (
+              {selection.kind === 'stack' ? (
+                <StackPanel key={selection.id} />
+              ) : ownStructure && !setupStep ? (
+                <StructurePanel vertex={selection.id} />
+              ) : actions.length === 0 ? (
                 <p className="hint">{t('act.noActions')}</p>
               ) : (
                 <div className="context-actions">
@@ -108,7 +116,7 @@ export function ActionBar() {
         </div>
       )}
 
-      {!setupStep && !robber && <BuildMenu />}
+      {!setupStep && !robber && selection?.kind !== 'stack' && <BuildMenu />}
 
       {!setupStep && !view.winner && (
         <button className="trade-open" onClick={() => setDrawer('trade')}>

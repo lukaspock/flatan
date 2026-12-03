@@ -32,6 +32,13 @@ export interface ViewHex {
   visible: boolean;
 }
 
+// ---------- trade ----------
+
+/** The open trade offer. `id` lets a client say which offer it accepts (absent in old saves). */
+export interface OpenTradeOffer extends TradeOffer {
+  id?: number;
+}
+
 // ---------- pieces ----------
 
 /** Live structure inside the player's vision. */
@@ -56,6 +63,8 @@ export interface PublicPlayer {
   vp: number;
   /** Number of cards in hand. Never the breakdown (Plan 7.4). */
   cardCount: number;
+  /** True once the player has lost every structure and unit (public: the game announces it). */
+  eliminated?: boolean;
 }
 
 export interface TurnView {
@@ -104,7 +113,7 @@ export interface PlayerView {
   beacons: Record<PlayerId, VertexId>;
 
   // trade
-  tradeOffer?: TradeOffer;
+  tradeOffer?: OpenTradeOffer;
 
   // log (already filtered to what this player may know)
   log: LogEntry[];

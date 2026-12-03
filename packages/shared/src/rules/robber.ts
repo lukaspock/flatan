@@ -4,6 +4,8 @@
 // Owns commands: robber:move
 import { bagGet, bagSub, bagTotal, bagAdd } from '../bag';
 import { verticesOfHex } from '../coords';
+import { refreshKnowledge } from '../fog/knowledge';
+import { computeVisible } from '../fog/vision';
 import { pick, shuffle } from '../rng';
 import {
   RESOURCES,
@@ -74,18 +76,39 @@ export function robberVictims(state: GameState, hex: string, thief: PlayerId): P
   return state.players.map((p) => p.id).filter((id) => owners.has(id));
 }
 
+/** One message for every hex the robber cannot go to without revealing anything about the map. */
+export const ROBBER_REFUSED = 'The robber cannot go there.';
+
 export const handlers: HandlerMap = {
   'robber:move': defineHandler<'robber:move'>((state, playerId, cmd, ctx) => {
     const err = requireActiveTurn(state, playerId, 'robber');
     if (err) return fail(err);
     const hex = state.hexes[cmd.hex];
-    if (!hex || hex.terrain === 'sea') return fail('The robber can only stand on land.');
-    if (cmd.hex === state.robber) return fail('The robber must move to a different hex.');
+    const fog = state.settings.fog;
+    // With fog on, a hex the player has not explored, a sea hex and a hex that does not exist all
+    // get the SAME answer, so probing ids never reveals terrain (Plan 7.4).
+    const visible = fog ? computeVisible(state, playerId) : undefined;
+    if (fog) {
+      const explored = refreshKnowledge(state, playerId, visible).explored;
+      if (!hex || hex.terrain === 'sea' || !explored.includes(cmd.hex)) {
+        return fail(ROBBER_REFUSED);
+      }
+    } else if (!hex || hex.terrain === 'sea') {
+      return fail('The robber can only stand on land.');
+    }
+    // Out of sight the robber's position is secret, so it cannot be named in an error.
+    const inSight = !visible || visible.has(cmd.hex);
+    if (cmd.hex === state.robber && inSight) {
+      return fail('The robber must move to a different hex.');
+    }
 
     const candidates = robberVictims(state, cmd.hex, playerId);
     const withCards = candidates.filter((id) => bagTotal(getPlayer(state, id).hand) > 0);
     let victim: PlayerId | undefined;
-    if (cmd.victim !== undefined) {
+    if (!inSight) {
+      // Buildings out of sight must not be revealed by errors: steal from a random one, if any.
+      if (withCards.length > 0) victim = pick(ctx.rng, withCards);
+    } else if (cmd.victim !== undefined) {
       if (!candidates.includes(cmd.victim))
         return fail('That player has no building next to this hex.');
       victim = cmd.victim;

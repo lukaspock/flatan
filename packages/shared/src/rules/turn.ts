@@ -9,6 +9,7 @@ import { rollDie } from '../rng';
 import type { GameEvent, GameState, UnitCounts } from '../types';
 import { activePlayer, playerName, requireActiveTurn, cloneState } from './guards';
 import { produce } from './production';
+import { applyRouteIncome } from './routes';
 import { discardForSeven } from './robber';
 import { checkGameEnd } from './victory';
 import { defineHandler, fail, ok, type HandlerMap, type RuleContext } from './types';
@@ -22,24 +23,36 @@ export function stackMovementPoints(units: UnitCounts, config: BalanceConfig = b
 }
 
 /**
- * Start-of-turn hook for the ACTIVE player: restores movement points of their stacks and ships
- * and (re)starts the turn timer. Other modules that need start-of-turn work (trade routes ...)
- * should be called from here. Pure: returns a new state.
+ * Start-of-turn hook for the ACTIVE player: restores movement points of their stacks and ships,
+ * pays their trade routes (routes.ts) and (re)starts the turn timer. Returns the new state and
+ * the events (route income...). Pure.
  */
-export function beginTurn(state: GameState, ctx: Pick<RuleContext, 'config' | 'now'>): GameState {
-  const next = cloneState(state);
+export function beginTurnEvents(
+  state: GameState,
+  ctx: Pick<RuleContext, 'config' | 'now'>,
+): { state: GameState; events: GameEvent[] } {
+  let next = cloneState(state);
+  const events: GameEvent[] = [];
   const active = activePlayer(next);
   if (active) {
     for (const stack of Object.values(next.stacks)) {
       if (stack.owner === active.id) stack.mpLeft = stackMovementPoints(stack.units, ctx.config);
     }
+    const income = applyRouteIncome(next, active.id, ctx.config);
+    next = income.state;
+    events.push(...income.events);
   }
   if (next.settings.turnSeconds > 0) {
     next.turn.timerEndsAt = ctx.now + next.settings.turnSeconds * 1000;
   } else {
     delete next.turn.timerEndsAt;
   }
-  return next;
+  return { state: next, events };
+}
+
+/** Same as beginTurnEvents, for callers that only need the state. */
+export function beginTurn(state: GameState, ctx: Pick<RuleContext, 'config' | 'now'>): GameState {
+  return beginTurnEvents(state, ctx).state;
 }
 
 export const handlers: HandlerMap = {
@@ -79,7 +92,7 @@ export const handlers: HandlerMap = {
     const err = requireActiveTurn(state, playerId, 'main');
     if (err) return fail(err);
 
-    let next = cloneState(state);
+    const next = cloneState(state);
     delete next.tradeOffer; // open offers expire with the turn
     const events: GameEvent[] = [
       {
@@ -104,14 +117,15 @@ export const handlers: HandlerMap = {
       return ok(next, events);
     }
 
-    next.turn = {
-      ...next.turn,
-      index: (next.turn.index + 1) % next.players.length,
-      n: next.turn.n + 1,
-      phase: 'roll',
-    };
-    next = beginTurn(next, ctx);
-    return ok(next, events);
+    // next player in seat order, skipping eliminated players
+    let index = next.turn.index;
+    for (let i = 0; i < next.players.length; i++) {
+      index = (index + 1) % next.players.length;
+      if (!next.players[index]?.eliminated) break;
+    }
+    next.turn = { ...next.turn, index, n: next.turn.n + 1, phase: 'roll' };
+    const begun = beginTurnEvents(next, ctx);
+    return ok(begun.state, [...events, ...begun.events]);
   }),
 
   chat: defineHandler<'chat'>((state, playerId, cmd) => {

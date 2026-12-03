@@ -6,17 +6,25 @@
 // extraVictoryPoints() below. Everything else (view, game end) reads victoryPoints().
 import { balance, type BalanceConfig } from '../config';
 import type { GameState, PlayerId } from '../types';
+import { masterOfTheSeasHolder } from './ships/shipUtils';
+import { largestArmyHolder } from './units/army';
 import type { HandlerMap } from './types';
 
 export const handlers: HandlerMap = {};
 
-/** Bonus points that do not come from structures. Largest army etc. plug in here. */
+/**
+ * Bonus points that do not come from structures: Largest Army (+2, see units/army.ts) and Master
+ * of the Seas (+2: strictly the most warship value, at least 3; see ships/shipUtils.ts).
+ */
 export function extraVictoryPoints(
-  _state: GameState,
-  _playerId: PlayerId,
-  _config: BalanceConfig = balance,
+  state: GameState,
+  playerId: PlayerId,
+  config: BalanceConfig = balance,
 ): number {
-  return 0;
+  let vp = 0;
+  if (largestArmyHolder(state, config) === playerId) vp += config.combat.largestArmy.vp;
+  if (masterOfTheSeasHolder(state, config) === playerId) vp += config.combat.masterOfTheSeas.vp;
+  return vp;
 }
 
 /** Public victory points of a player: settlement 1, city 2, castle +1, plus the extras hook. */
@@ -41,6 +49,8 @@ function structureCount(state: GameState, playerId: PlayerId): number {
 /**
  * Called at the END of a turn. Returns the winner when anybody has reached settings.vpTarget:
  * highest VP wins, ties go to the player with more structures, then to the earlier seat.
+ * Eliminated players cannot win. In a game of two or more players the last player who is not
+ * eliminated wins at once.
  */
 export function checkGameEnd(
   state: GameState,
@@ -53,7 +63,9 @@ export function checkGameEnd(
       vp: victoryPoints(state, p.id, config),
       structures: structureCount(state, p.id),
     }))
-    .filter((c) => c.vp >= state.settings.vpTarget);
+    .filter((c) => c.vp >= state.settings.vpTarget && !state.players[c.seat]?.eliminated);
   contenders.sort((a, b) => b.vp - a.vp || b.structures - a.structures || a.seat - b.seat);
-  return contenders[0]?.id;
+  if (contenders[0]) return contenders[0].id;
+  const alive = state.players.filter((p) => !p.eliminated);
+  return state.players.length > 1 && alive.length === 1 ? alive[0]?.id : undefined;
 }

@@ -91,15 +91,7 @@ describe('turn timer (Plan 8.12)', () => {
     expect(game.state.players[0]?.idle).toBe(false); // only 1 timeout since the reset
   });
 
-  it('does not run in the setup phase or while nobody is connected', () => {
-    const t = testDeps();
-    const rooms = new RoomManager({ maxRooms: 5, ttlMs: 3_600_000 }, t.deps);
-    const room = fillRoom(rooms, ['Ann', 'Ben'], { turnSeconds: 90 });
-    rooms.start(room, room.hostId);
-    expect(room.game?.state.turn.timerEndsAt).toBeUndefined();
-    t.clock.advance(10 * 60_000);
-    expect(room.game?.state.turn.phase).toBe('setup');
-
+  it('does not run while nobody is connected', () => {
     const off = startedRoom({}, ['Ann', 'Ben']); // a running 90 s game
     // Everybody leaves: the timer pauses; the first player back restarts it.
     off.room.players.forEach((p) => off.rooms.detachSocket(off.room.code, p.id));

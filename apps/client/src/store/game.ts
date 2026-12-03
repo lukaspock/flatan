@@ -2,10 +2,19 @@
 // panels are open, and send(), the single door for game commands.
 //
 // The latest PlayerView lives in store/session.ts (it ignores out-of-order revs).
-import type { Ack, Command, Selection, UnitType } from '@catan/shared';
+import type {
+  Ack,
+  Command,
+  PlayerView,
+  Selection,
+  UnitCounts,
+  UnitType,
+  VertexId,
+} from '@catan/shared';
 import { create } from 'zustand';
 import { t } from '../i18n';
 import { buildCommand, type BuildKind } from '../ui/derive';
+import { resolveStackClick, type StackMode } from '../ui/moves';
 import { t as tt } from '../ui/text';
 import { toastError, toastInfo } from './toasts';
 
@@ -19,6 +28,15 @@ async function socketTransport(command: Command): Promise<Ack> {
 }
 
 let transport: Transport = socketTransport;
+
+/**
+ * Where select() reads the latest PlayerView from. store/session.ts registers itself here (the
+ * session store imports the harness, which imports this file, so importing it back would loop).
+ */
+let currentView: () => PlayerView | null = () => null;
+export const setViewSource = (source: () => PlayerView | null) => {
+  currentView = source;
+};
 export const setTransport = (next: Transport | null) => {
   transport = next ?? socketTransport;
 };
@@ -36,12 +54,24 @@ interface GameUiState {
   sevenDismissedAt: number | null;
   /** Number of commands waiting for an answer (used to disable buttons against double clicks). */
   inFlight: number;
+  /** What a click does while one of my stacks is selected (keyboard M / A). null = anything legal. */
+  mode: StackMode;
+  /** Enemy vertex picked as attack target; a second click or Attack confirms it. */
+  target: VertexId | null;
+  /** Units picked in the split dialog; null = move the whole stack. */
+  moveUnits: UnitCounts | null;
+  /** What the mouse is over (drives the path preview). */
+  hover: Selection;
 
   /** Called by the board when the player clicks something. */
   select: (selection: Selection) => void;
   setPending: (pending: Pending) => void;
   setDrawer: (drawer: Drawer) => void;
   dismissSeven: (turn: number) => void;
+  setMode: (mode: StackMode) => void;
+  setTarget: (target: VertexId | null) => void;
+  setMoveUnits: (units: UnitCounts | null) => void;
+  setHover: (hover: Selection) => void;
   /** Esc: drop the selection, any waiting build action and open drawers. */
   cancel: () => void;
   /** Send a game command. Never rejects; a refusal is shown as a toast and returned as the ack. */
@@ -68,6 +98,10 @@ export const useGame = create<GameUiState>((set, get) => ({
   drawer: null,
   sevenDismissedAt: null,
   inFlight: 0,
+  mode: null,
+  target: null,
+  moveUnits: null,
+  hover: null,
 
   select: (selection) => {
     const { pending } = get();
@@ -80,12 +114,44 @@ export const useGame = create<GameUiState>((set, get) => ({
       }
       toastInfo(tt('act.placing', { what: tt(pendingWhat(pending)) }));
     }
-    set({ selection });
+    const view = currentView();
+    if (view && selection) {
+      const { mode, target, moveUnits } = get();
+      const intent = resolveStackClick(view, get().selection, selection, {
+        mode,
+        target,
+        moveUnits,
+      });
+      if (intent.kind === 'command') {
+        set({ target: null, moveUnits: null });
+        void get().send(intent.command);
+        return;
+      }
+      if (intent.kind === 'target') {
+        set({ target: intent.vertex });
+        return;
+      }
+      if (intent.kind === 'blocked') {
+        toastInfo(intent.reason);
+        return;
+      }
+    }
+    const same = get().selection?.kind === selection?.kind && get().selection?.id === selection?.id;
+    set(same ? { selection } : { selection, mode: null, target: null, moveUnits: null });
   },
+  setMode: (mode) => set({ mode, target: null }),
+  setTarget: (target) => set({ target }),
+  setMoveUnits: (moveUnits) => set({ moveUnits }),
+  setHover: (hover) => set({ hover }),
   setPending: (pending) => set({ pending, selection: pending ? null : get().selection }),
   setDrawer: (drawer) => set({ drawer }),
   dismissSeven: (turn) => set({ sevenDismissedAt: turn }),
-  cancel: () => set({ selection: null, pending: null, drawer: null }),
+  /** Esc: step back one level (mode / target first), then drop everything. */
+  cancel: () => {
+    const { mode, target } = get();
+    if (mode || target) set({ mode: null, target: null, moveUnits: null });
+    else set({ selection: null, pending: null, drawer: null, moveUnits: null });
+  },
 
   send: async (command) => {
     set((s) => ({ inFlight: s.inFlight + 1 }));
@@ -109,3 +175,8 @@ export function pendingWhat(pending: NonNullable<Pending>) {
 
 /** Convenience for non-React code and tests. */
 export const sendGameCommand = (command: Command) => useGame.getState().send(command);
+
+// Dev only: lets the harness (and a human in the console) drive the UI state.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __game?: typeof useGame }).__game = useGame;
+}

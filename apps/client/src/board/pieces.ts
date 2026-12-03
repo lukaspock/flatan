@@ -1,9 +1,10 @@
 // Vector drawings of game pieces: roads, structures, unit glyphs, markers, robber.
 // Each function draws into a Graphics in local coordinates (origin = the vertex / hex / edge anchor).
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, GraphicsContext, Text } from 'pixi.js';
 import type { Segment } from './geometry';
 import { TEXT_FONT, shade } from './palette';
 import type { UnitType } from '@catan/shared';
+import { GLYPH_SCALE, glyphDocument } from './unitArt';
 
 const OUTLINE = 0x1d1a16;
 
@@ -211,143 +212,119 @@ export function isShip(type: UnitType): boolean {
   return SHIPS.has(type);
 }
 
-const INK = 0xfdf6e3;
+/** One parsed glyph per unit type, shared by every Graphics that draws it. */
+const glyphContexts = new Map<UnitType, GraphicsContext>();
 
-/** Distinct silhouette per unit type, drawn in ivory on the player's colour disc, radius ~9. */
+/** Distinct silhouette per unit type (see unitArt.ts), centred on 0,0 and about 24 px tall. */
 export function drawUnitGlyph(g: Graphics, type: UnitType): void {
-  const ink = { color: INK, width: 1.4, cap: 'round', join: 'round' } as const;
-  switch (type) {
-    case 'scout': // four-pointed compass star
-      g.star(0, 0, 4, 9, 2.6, 0).fill(INK);
-      break;
-    case 'infantry': // heater shield with a boss
-      g.poly([-6.5, -7, 6.5, -7, 6.5, 0, 0, 8.5, -6.5, 0]).fill(INK);
-      g.circle(0, -1, 2.2).fill(0x2b2118);
-      break;
-    case 'archer': // bow and arrow
-      g.moveTo(-3, -8)
-        .quadraticCurveTo(8, 0, -3, 8)
-        .stroke({ ...ink, width: 1.8 });
-      g.moveTo(-3, -8).lineTo(-3, 8).stroke({ color: INK, width: 0.9 });
-      g.moveTo(-8, 0).lineTo(7, 0).stroke(ink);
-      g.poly([7, -2.8, 10, 0, 7, 2.8]).fill(INK);
-      break;
-    case 'cavalry': // horse head silhouette
-      g.poly([-6, 8, -5, 0, -8, -2, -2, -9, 3, -9, 4, -6, 8, -2, 7, 1, 3, 0, 4, 8]).fill(INK);
-      g.circle(1.2, -5, 1).fill(0x2b2118);
-      break;
-    case 'siege': // catapult: frame, wheel and throwing arm
-      g.moveTo(-8, 6)
-        .lineTo(8, 6)
-        .stroke({ ...ink, width: 2 });
-      g.circle(-4, 6.5, 2.6).fill(INK);
-      g.circle(5, 6.5, 2.6).fill(INK);
-      g.moveTo(-5, 4)
-        .lineTo(6, -7)
-        .stroke({ ...ink, width: 2 });
-      g.circle(7.5, -8, 2.3).fill(INK);
-      break;
-    case 'scoutShip': // small sailboat, single pennant sail
-      g.poly([-7, 4, 7, 4, 4, 8, -4, 8]).fill(INK);
-      g.moveTo(0, 4).lineTo(0, -8).stroke({ color: INK, width: 1.2 });
-      g.poly([1.2, -8, 1.2, 2.5, 8, 2.5]).fill(INK);
-      break;
-    case 'tradeShip': // hull with a coin
-      g.poly([-8, 3, 8, 3, 5, 8, -5, 8]).fill(INK);
-      g.circle(0, -2.5, 4.6).fill(0xf6c445).stroke({ color: INK, width: 1.2 });
-      g.rect(-0.8, -4.6, 1.6, 4.2).fill(0x8a6414);
-      break;
-    case 'transport': // wide hull carrying two crates
-      g.poly([-9, 2.5, 9, 2.5, 6, 8, -6, 8]).fill(INK);
-      g.rect(-7, -4.5, 6, 6.5).fill(0xd2a05a).stroke({ color: INK, width: 1 });
-      g.rect(0.5, -4.5, 6, 6.5).fill(0xd2a05a).stroke({ color: INK, width: 1 });
-      break;
-    case 'frigate': // two sails and a cannon port
-      g.poly([-8, 3.5, 8, 3.5, 5, 8, -5, 8]).fill(INK);
-      g.moveTo(-2.5, 3.5).lineTo(-2.5, -8).stroke({ color: INK, width: 1.1 });
-      g.moveTo(3.5, 3.5).lineTo(3.5, -6).stroke({ color: INK, width: 1.1 });
-      g.poly([-8, 2, -3.4, 2, -3.4, -7]).fill(INK);
-      g.poly([4.4, 2, 9, 2, 4.4, -5.5]).fill(INK);
-      g.circle(0, 5.7, 1).fill(0x2b2118);
-      break;
-    case 'galleon': // three masts, stern castle
-      g.poly([-9, 3.5, 9, 3.5, 6, 8.5, -6, 8.5]).fill(INK);
-      g.rect(4.5, -0.5, 4.5, 4).fill(INK);
-      g.moveTo(-4.5, 3.5).lineTo(-4.5, -9).stroke({ color: INK, width: 1 });
-      g.moveTo(0, 3.5).lineTo(0, -10).stroke({ color: INK, width: 1 });
-      g.moveTo(4.2, 0).lineTo(4.2, -6).stroke({ color: INK, width: 1 });
-      g.poly([-9.2, 2, -5.3, 2, -5.3, -8]).fill(INK);
-      g.poly([-3.7, 2, 3.2, 2, -3.7, -9]).fill(INK);
-      g.poly([4.7, 0, 8, 0, 4.7, -5]).fill(INK);
-      break;
+  let ctx = glyphContexts.get(type);
+  if (!ctx) {
+    ctx = new GraphicsContext().svg(glyphDocument(type));
+    glyphContexts.set(type, ctx);
+  }
+  g.context = ctx;
+  const k = GLYPH_SCALE[type];
+  if (k) g.scale.set(k);
+}
+
+/** Badge plate for a unit type: a round disc for land units, a boat-shaped pill for ships. */
+function drawPlate(g: Graphics, type: UnitType, colour: number, r: number, line: number): void {
+  g.circle(0.8 * (r / 13.5), 1.6 * (r / 13.5), r * (isShip(type) ? 1.05 : 1)).fill({
+    color: 0x000000,
+    alpha: 0.3,
+  });
+  if (isShip(type)) {
+    g.roundRect(-r * 1.1, -r * 0.95, r * 2.2, r * 1.9, r * 0.75)
+      .fill(colour)
+      .stroke({ color: 0xffffff, width: line });
+  } else {
+    g.circle(0, 0, r).fill(colour).stroke({ color: 0xffffff, width: line });
   }
 }
 
-/** Full stack marker: main badge, secondary types, count badge and optional ghost styling. */
+function drawBadgeInto(parent: Container, type: UnitType, colour: number, scale: number): void {
+  const plate = new Graphics();
+  drawPlate(plate, type, colour, 13.5 * scale, 1.8 * Math.max(scale, 0.7));
+  parent.addChild(plate);
+  const glyph = new Graphics();
+  drawUnitGlyph(glyph, type);
+  glyph.scale.set(glyph.scale.x * scale * 1.08);
+  parent.addChild(glyph);
+}
+
+function label(text: string, size: number, fill: number, x: number, y: number): Text {
+  const t = new Text({
+    text,
+    style: { fontFamily: TEXT_FONT, fontWeight: '800', fontSize: size, fill },
+    resolution: 3,
+  });
+  t.anchor.set(0.5);
+  t.position.set(x, y);
+  return t;
+}
+
+/** Cream disc with a number, used for counts. */
+function countBadge(root: Container, text: string, x: number, y: number, size = 11): void {
+  const tag = new Graphics();
+  tag.position.set(x, y);
+  tag.circle(0, 0, 8.5).fill(0xfdf6e3).stroke({ color: OUTLINE, width: 1.4 });
+  root.addChild(tag, label(text, size, OUTLINE, x, y));
+}
+
+/**
+ * Full stack marker, centred on its main badge:
+ *   main badge (strongest unit type) | owner shape marker top left | count top right
+ *   cargo badge bottom right | small chips for up to three more unit types below.
+ * A ghost (last seen, contents unknown) uses the same plate with a "?" and a dashed ring.
+ */
 export function buildStackArt(
   types: readonly UnitType[],
   total: number,
   colour: number,
   shape: number,
-  hasCargo: boolean,
+  cargo: number,
   ghost: boolean,
 ): Container {
   const root = new Container();
   const main = types[0];
-  if (main) {
+  if (main && !ghost) {
     const base = new Container();
     root.addChild(base);
     drawBadgeInto(base, main, colour, 1);
     const extra = types.slice(1, 4);
     extra.forEach((t, i) => {
       const small = new Container();
-      small.position.set(-12 + i * 12, 19);
+      small.position.set((i - (extra.length - 1) / 2) * 15, 22);
       root.addChild(small);
       drawBadgeInto(small, t, colour, 0.55);
     });
-  }
-  if (hasCargo) {
-    const crate = new Graphics();
-    crate.rect(-20, -16, 8, 8).fill(0xd2a05a).stroke({ color: OUTLINE, width: 1.1 });
-    root.addChild(crate);
-  }
-  // count badge top right (always shown when more than one unit), shape marker bottom right
-  const tag = new Graphics();
-  tag.position.set(13, -13);
-  tag.circle(0, 0, 8.5).fill(0xfdf6e3).stroke({ color: OUTLINE, width: 1.4 });
-  root.addChild(tag);
-  const label = new Text({
-    text: ghost ? `~${total}` : String(total),
-    style: { fontFamily: TEXT_FONT, fontWeight: '800', fontSize: ghost ? 9 : 11, fill: 0x1d1a16 },
-    resolution: 3,
-  });
-  label.anchor.set(0.5);
-  label.position.set(13, -13);
-  root.addChild(label);
-  const mark = new Graphics();
-  drawMarker(mark, shape, 14, 11, 5, colour);
-  root.addChild(mark);
-  return root;
-}
-
-function drawBadgeInto(parent: Container, type: UnitType, colour: number, scale: number): void {
-  const g = new Graphics();
-  parent.addChild(g);
-  const R = 13.5 * scale;
-  g.circle(0.8 * scale, 1.5 * scale, R).fill({ color: 0x000000, alpha: 0.3 });
-  if (isShip(type)) {
-    g.roundRect(-R * 1.1, -R, R * 2.2, R * 2, R * 0.9)
-      .fill(colour)
-      .stroke({ color: 0xffffff, width: 1.8 * scale });
   } else {
-    g.circle(0, 0, R)
-      .fill(colour)
-      .stroke({ color: 0xffffff, width: 1.8 * scale });
+    const plate = new Graphics();
+    plate.circle(0.8, 1.6, 13.5).fill({ color: 0x000000, alpha: 0.3 });
+    plate
+      .circle(0, 0, 13.5)
+      .fill({ color: colour, alpha: 0.8 })
+      .stroke({ color: 0xffffff, width: 1.8 });
+    root.addChild(plate);
+    root.addChild(label('?', 16, 0xfdf6e3, 0, 0.5));
+    const ring = new Graphics();
+    drawGhostRing(ring, 17.5);
+    root.addChild(ring);
   }
-  const glyph = new Graphics();
-  drawUnitGlyph(glyph, type);
-  glyph.scale.set(scale * 1.15);
-  parent.addChild(glyph);
+  const mark = new Graphics();
+  mark.circle(-14, -13, 8).fill({ color: 0x14110d, alpha: 0.85 });
+  drawMarker(mark, shape, -14, -13, 4.8, colour);
+  root.addChild(mark);
+  if (total > 1 || ghost)
+    countBadge(root, ghost ? `~${total}` : String(total), 14, -13, ghost ? 9 : 11);
+  if (cargo > 0 && !ghost) {
+    const crate = new Graphics();
+    crate.position.set(14, 11);
+    crate.roundRect(-7.5, -6.5, 15, 13, 2).fill(0xd2a05a).stroke({ color: OUTLINE, width: 1.2 });
+    crate.moveTo(-7.5, 0).lineTo(7.5, 0).stroke({ color: OUTLINE, width: 0.8 });
+    root.addChild(crate, label(String(cargo), 9, OUTLINE, 14, 11.5));
+  }
+  return root;
 }
 
 /** Highest-priority-first list of unit types present in a stack. */
@@ -386,38 +363,6 @@ export function drawEdgeHint(g: Graphics, seg: Segment, colour: number): void {
 
 export function drawRing(g: Graphics, r: number, colour: number, alpha = 1, width = 3): void {
   g.circle(0, 0, r).stroke({ color: colour, width, alpha });
-}
-
-/** Last-seen stack: a faded disc with a question mark, since the unit types are no longer known. */
-export function buildGhostStackArt(total: number, colour: number, shape: number): Container {
-  const root = new Container();
-  const g = new Graphics();
-  g.circle(0, 0, 12.5)
-    .fill({ color: colour, alpha: 0.75 })
-    .stroke({ color: 0xffffff, width: 1.6, alpha: 0.8 });
-  root.addChild(g);
-  const q = new Text({
-    text: '?',
-    style: { fontFamily: TEXT_FONT, fontWeight: '800', fontSize: 15, fill: 0xfdf6e3 },
-    resolution: 3,
-  });
-  q.anchor.set(0.5);
-  root.addChild(q);
-  const tag = new Graphics();
-  tag.circle(13, -13, 7.5).fill(0xfdf6e3).stroke({ color: OUTLINE, width: 1.2 });
-  root.addChild(tag);
-  const n = new Text({
-    text: String(total),
-    style: { fontFamily: TEXT_FONT, fontWeight: '800', fontSize: 10, fill: 0x1d1a16 },
-    resolution: 3,
-  });
-  n.anchor.set(0.5);
-  n.position.set(13, -13);
-  root.addChild(n);
-  const mark = new Graphics();
-  drawMarker(mark, shape, 14, 11, 4.6, colour);
-  root.addChild(mark);
-  return root;
 }
 
 /** Dashed ring drawn around ghosts so they read as "last seen". */

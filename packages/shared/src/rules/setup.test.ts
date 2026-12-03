@@ -163,3 +163,30 @@ describe('setup:place', () => {
     );
   });
 });
+
+describe('randomSetupCommand', () => {
+  it('plays a whole legal setup by itself, for any seed', async () => {
+    const { randomSetupCommand } = await import('./setup');
+    const { makeRng } = await import('../rng');
+    for (const seed of [1, 2, 3, 99]) {
+      const rng = makeRng(seed);
+      let state = makeSetupGame(3);
+      for (let i = 0; i < 12; i++) {
+        const pid = state.setup?.order[state.setup.step] as string;
+        const cmd = randomSetupCommand(state, pid, rng);
+        expect(cmd).toBeDefined();
+        state = applyOk(state, pid, cmd as Command).state;
+      }
+      expect(state.turn.phase).toBe('roll');
+      for (const p of state.players) {
+        expect(Object.values(state.structures).filter((s) => s.owner === p.id)).toHaveLength(2);
+      }
+    }
+  });
+
+  it('answers nothing for a player who is not the one to place', async () => {
+    const { randomSetupCommand } = await import('./setup');
+    const { makeRng } = await import('../rng');
+    expect(randomSetupCommand(makeSetupGame(2), 'p2', makeRng(1))).toBeUndefined();
+  });
+});

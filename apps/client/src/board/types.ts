@@ -17,6 +17,16 @@ export interface BoardHints {
   stacks?: readonly string[];
   /** Ordered vertex ids of a movement path preview (drawn as a dotted line). */
   path?: readonly VertexId[];
+  /** Text drawn next to the end of `path`, e.g. "1.5 MP left". */
+  pathLabel?: string;
+  /** Enemy vertices the selected stack may attack (drawn red). */
+  attackVertices?: readonly VertexId[];
+  /** Enemy stacks the selected stack may attack (red ring). */
+  attackStacks?: readonly string[];
+  /** Enemy road edges that may be pillaged (red). */
+  pillageEdges?: readonly EdgeId[];
+  /** The attack target the player picked but has not confirmed yet (crosshair). */
+  focusVertex?: VertexId;
 }
 
 /** Imperative handle (use with a ref). */

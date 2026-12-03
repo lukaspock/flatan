@@ -8,6 +8,8 @@
 import {
   buildView,
   createInitialState,
+  makeRng,
+  randomSetupCommand,
   type Ack,
   type Command,
   type GameState,
@@ -31,11 +33,67 @@ type Step = { ok: true; core: Core } | { ok: false; error: string };
 
 /** Identifies "whose turn is it, and which one". When this changes the turn timer restarts. */
 export function turnKey(state: GameState): string {
-  return `${state.turn.phase === 'setup' ? 's' : 't'}:${state.turn.index}:${state.turn.n}:${state.winner ?? ''}`;
+  if (state.turn.phase === 'setup' && state.setup) {
+    // Setup has no turns: every placement step (settlement, then road) gets its own timer.
+    return `s:${state.setup.step}:${state.setup.sub}:${state.winner ?? ''}`;
+  }
+  return `t:${state.turn.index}:${state.turn.n}:${state.winner ?? ''}`;
 }
 
+/** Whose move it is: the player to place during setup, otherwise the active player. */
 export function activePlayerId(state: GameState): string | undefined {
+  if (state.turn.phase === 'setup' && state.setup) return state.setup.order[state.setup.step];
   return state.players[state.turn.index]?.id;
+}
+
+/** One answer for every place a player may not (or cannot know whether they may) act on. */
+export const HIDDEN_SPOT = 'You cannot do that there.';
+
+const STRICT_LOCATION_COMMANDS = new Set([
+  'build:road',
+  'build:settlement',
+  'upgrade:city',
+  'upgrade:port',
+  'upgrade:castle',
+]);
+const LOOSE_LOCATION_COMMANDS = new Set([
+  'setup:place',
+  'recruit',
+  'move',
+  'attack',
+  'pillage',
+  'unload',
+]);
+
+/** Hex / vertex / edge ids a command names. */
+function commandLocations(command: Command): string[] {
+  const c = command as Record<string, unknown>;
+  const out: string[] = [];
+  for (const key of ['hex', 'vertex', 'edge', 'targetVertex']) {
+    if (typeof c[key] === 'string') out.push(c[key]);
+  }
+  if (Array.isArray(c.path)) out.push(...c.path.filter((x): x is string => typeof x === 'string'));
+  return out;
+}
+
+/**
+ * Fog of war for ERROR TEXT (Plan 7.4). A rules error may only describe things the player can see.
+ * With fog on, a failed command that names a spot with no explored land/sea around it (or one
+ * that does not exist, or is malformed: all the same to the player) gets one generic answer. For
+ * building commands the spot must also be inside current vision, otherwise "already a building
+ * there" or "too close to another settlement" would reveal hidden pieces.
+ * Successful commands are never changed.
+ */
+export function hideErrorDetails(state: GameState, playerId: string, command: Command): boolean {
+  if (!state.settings.fog) return false;
+  const strict = STRICT_LOCATION_COMMANDS.has(command.type);
+  if (!strict && !LOOSE_LOCATION_COMMANDS.has(command.type)) return false;
+  const { explored } = buildView(state, playerId);
+  return commandLocations(command).some((id) => {
+    const hexes = id.split('|').filter((h) => state.hexes[h]);
+    if (hexes.length === 0 || !hexes.every((h) => explored[h])) return true;
+    return strict && !hexes.some((h) => explored[h]?.visible);
+  });
 }
 
 function withIdle(state: GameState, playerId: string, idle: boolean): GameState {
@@ -44,10 +102,10 @@ function withIdle(state: GameState, playerId: string, idle: boolean): GameState 
 
 /** When the current turn should time out (undefined: no timer, e.g. setup or timer off). */
 function timerEnd(state: GameState, at: number, deps: StepDeps): number | undefined {
-  if (state.winner || state.turn.phase === 'setup' || state.settings.turnSeconds <= 0) {
+  if (state.winner || state.settings.turnSeconds <= 0) {
     return undefined;
   }
-  const active = state.players[state.turn.index];
+  const active = state.players.find((p) => p.id === activePlayerId(state));
   return at + (active?.idle ? deps.idleDelayMs : state.settings.turnSeconds * 1000);
 }
 
@@ -165,7 +223,10 @@ export class GameSession {
         this.hooks.notice(`${name}: ${command.text.trim()}`);
         return { ok: true };
       }
-      return { ok: false, error: step.error };
+      return {
+        ok: false,
+        error: hideErrorDetails(this.core.state, playerId, command) ? HIDDEN_SPOT : step.error,
+      };
     }
     this.commit(entry, step.core);
     return { ok: true };
@@ -193,7 +254,6 @@ export class GameSession {
     if (this.timer !== undefined) return; // already running: do not let reconnects stall a turn
     const { state } = this.core;
     if (state.settings.turnSeconds <= 0 || state.winner) return;
-    if (state.turn.timerEndsAt === undefined && state.turn.phase === 'setup') return;
     const entry: JournalEntry = { k: 'timer', at: this.deps.clock.now() };
     const step = reduceEntry(this.deps, this.core, entry);
     if (step.ok) this.commit(entry, step.core, false);
@@ -239,6 +299,27 @@ export class GameSession {
     this.timer = clock.setTimeout(() => this.onTimeout(key), Math.max(0, endsAt - clock.now()));
   }
 
+  /** Move the robber to the first explored land hex the rules accept (stealing if a choice is needed). */
+  private autoRobber(pid: string, auto: (cmd: Command) => boolean): void {
+    const state = this.core.state;
+    const { explored } = buildView(state, pid);
+    const hexes = Object.entries(explored)
+      .filter(([id, h]) => h.terrain !== 'sea' && id !== state.robber)
+      .map(([id]) => id)
+      .sort();
+    for (const hex of hexes) {
+      const victims = [undefined, ...state.players.map((p) => p.id)];
+      for (const victim of victims) {
+        const cmd: Command = { type: 'robber:move', hex, ...(victim ? { victim } : {}) };
+        const probe = reduceEntry(this.deps, this.core, { k: 'cmd', pid, cmd, at: 0, auto: true });
+        if (probe.ok) {
+          auto(cmd);
+          return;
+        }
+      }
+    }
+  }
+
   /** Time is up for the active player: roll if needed, end the turn, count the timeout. */
   private onTimeout(key: string): void {
     this.timer = undefined;
@@ -254,15 +335,18 @@ export class GameSession {
     const auto = (cmd: Command) => run({ k: 'cmd', pid, cmd, at, auto: true });
 
     const { phase } = this.core.state.turn;
-    if (phase === 'roll') auto({ type: 'turn:roll' });
-    if (this.core.state.turn.phase === 'robber') {
-      const state = this.core.state;
-      const hex = Object.entries(state.hexes).find(
-        ([id, h]) => h.terrain !== 'sea' && id !== state.robber,
-      )?.[0];
-      if (hex) auto({ type: 'robber:move', hex });
+    if (phase === 'setup') {
+      // Two placements per setup step: the settlement, then the road next to it.
+      const rng = makeRng(this.deps.randomSeed());
+      for (let i = 0; i < 2; i++) {
+        const cmd = randomSetupCommand(this.core.state, pid, rng);
+        if (!cmd || !auto(cmd)) break;
+      }
+    } else {
+      if (phase === 'roll') auto({ type: 'turn:roll' });
+      if (this.core.state.turn.phase === 'robber') this.autoRobber(pid, auto);
+      auto({ type: 'turn:end' });
     }
-    auto({ type: 'turn:end' });
     run({ k: 'timeout', pid, at });
 
     if (turnKey(this.core.state) === key) {

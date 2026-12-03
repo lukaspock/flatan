@@ -1,8 +1,13 @@
-// Rules module: ships
-// Embarking and unloading, colonising from a transport, naval rules.
-// Owns commands: load,unload,colonize
-// Export your handlers in the `handlers` map below; rules/index.ts merges all modules and throws
-// on start-up if two modules claim the same command.
+// Rules module: ships (Plan 8.5 to 8.8)
+// Owns commands: load, unload, colonize. Also replaces the default ship hooks of
+// units/hooks.ts, so recruit / move / attack with ships (shipyard, sailing, naval combat and
+// bombardment) are implemented in rules/ships/navy.ts. Boarding, landing and colonies live in
+// rules/ships/cargo.ts, shared helpers (berths, blockade, fleet cap) in rules/ships/shipUtils.ts.
+import { handlers as cargoHandlers } from './ships/cargo';
+import { attackFromSea, moveShips, recruitShip } from './ships/navy';
+import { registerShipHooks } from './units/hooks';
 import type { HandlerMap } from './types';
 
-export const handlers: HandlerMap = {};
+registerShipHooks({ recruit: recruitShip, move: moveShips, attack: attackFromSea });
+
+export const handlers: HandlerMap = { ...cargoHandlers };
