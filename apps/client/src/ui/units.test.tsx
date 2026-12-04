@@ -166,20 +166,24 @@ describe('structure menus', () => {
     const view = warView({ hand: {} });
     const [vertex] = myCity(view);
     const rows = upgradeRows(view, vertex);
-    const city = rows.find((r) => r.kind === 'city');
-    expect(city?.done).toBe(true);
-    const castle = rows.find((r) => r.kind === 'castle');
-    expect(castle?.enabled).toBe(false);
-    expect(castle?.reason ?? '').toMatch(/need/i);
+    const capital = rows.find((r) => r.id === 'capital');
+    expect(capital?.enabled).toBe(false);
+    expect(capital?.reason ?? '').toMatch(/need/i);
   });
 
-  it('a settlement cannot build a castle and says so', () => {
+  it('a settlement offers the four archetypes; a port needs a coast', () => {
     const view = warView();
     const [vertex] = Object.entries(view.structures).find(
       ([, s]) => s.owner === view.me && s.kind === 'settlement',
     ) as [string, unknown];
-    const castle = upgradeRows(view, vertex).find((r) => r.kind === 'castle');
-    expect(castle?.reason).toMatch(/city/i);
+    const rows = upgradeRows(view, vertex);
+    expect(rows.map((r) => r.id)).toEqual([
+      'villagePort',
+      'villageFortress',
+      'villageTrade',
+      'villageGathering',
+    ]);
+    expect(rows.every((r) => r.command.type === 'upgrade:village')).toBe(true);
   });
 
   it('recruit rows check city, port, supply and fleet cap', () => {

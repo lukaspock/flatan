@@ -115,18 +115,22 @@ describe('shipyard (recruit)', () => {
     ).toMatch(/turn/);
   });
 
-  it('fleet cap is 3 ships per port', () => {
-    let g = game();
-    g = applyOk(g, 'p1', { type: 'recruit', vertex: A, unit: 'frigate', count: 2 }).state;
-    // the start-kit scout ship is already one of the 3
+  it('fleet cap grows with the port level: village 3, city 4, capital 5', () => {
+    let g = game(); // port city: 4
+    g = applyOk(g, 'p1', { type: 'recruit', vertex: A, unit: 'frigate', count: 3 }).state;
+    // the start-kit scout ship is already one of the 4
     expect(applyErr(g, 'p1', { type: 'recruit', vertex: A, unit: 'frigate', count: 1 })).toMatch(
-      /fleet is full: 3 of 3/,
+      /fleet is full: 4 of 4/,
     );
-    g = withStructure(g, B, 'p1', 'settlement', { port: true });
+    g = withStructure(g, B, 'p1', 'village', { port: true });
     g = applyOk(g, 'p1', { type: 'recruit', vertex: B, unit: 'frigate', count: 3 }).state;
     expect(applyErr(g, 'p1', { type: 'recruit', vertex: B, unit: 'transport', count: 1 })).toMatch(
-      /fleet is full: 6 of 6/,
+      /fleet is full: 7 of 7/,
     );
+    g = withStructure(g, A, 'p1', 'capital', { port: true });
+    expect(
+      applyOk(g, 'p1', { type: 'recruit', vertex: A, unit: 'frigate', count: 1 }).state,
+    ).toBeDefined();
   });
 
   it('needs a free berth next to the port', () => {
@@ -571,22 +575,22 @@ describe('trade routes', () => {
   });
 });
 
-describe('castle', () => {
-  it('has defense 6, supply +4, vision 4, +1 VP and heals its garrison (flag)', () => {
+describe('fortress', () => {
+  it('has defense 3/5/8, supply +2/+3/+4 by level and needs siege from a city', () => {
     const g0 = makeSmallGame(2);
-    const g = withStructure(g0, B, 'p1', 'city', { castle: true });
-    expect(balance.structures.castle).toMatchObject({
-      defense: 6,
-      supplyBonus: 4,
-      vision: 4,
-      vpBonus: 1,
+    expect(balance.archetypes.fortress).toMatchObject({
+      defense: { village: 3, city: 5, capital: 8 },
+      supplyBonus: { village: 2, city: 3, capital: 4 },
+      siegeFrom: 'city',
     });
-    expect(victoryPoints(g, 'p1')).toBe(victoryPoints(g0, 'p1') - 1 + 2 + 1);
-    const built = applyOk(withHand(withStructure(g0, B, 'p1', 'city'), 'p1', rich), 'p1', {
-      type: 'upgrade:castle',
+    const g = withStructure(g0, B, 'p1', 'city', { castle: true });
+    expect(victoryPoints(g, 'p1')).toBe(victoryPoints(g0, 'p1') - 1 + 2);
+    const built = applyOk(withHand(withStructure(g0, B, 'p1', 'settlement'), 'p1', rich), 'p1', {
+      type: 'upgrade:village',
       vertex: B,
+      archetype: 'fortress',
     }).state;
-    expect(built.structures[B]).toMatchObject({ castle: true, garrisonHeal: true });
+    expect(built.structures[B]).toMatchObject({ archetype: 'fortress', castle: true });
   });
 
   it('cannot be captured without a siege engine, can with one', () => {

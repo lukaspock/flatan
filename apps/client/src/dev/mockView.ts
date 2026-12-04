@@ -2,6 +2,7 @@
 // An archipelago of islands, three players, structures, roads, stacks, ghosts and fog.
 import {
   PLAYER_COLOURS,
+  newStructure,
   edgeBetween,
   hexCorners,
   hexDistance,
@@ -13,7 +14,9 @@ import {
   parseHexId,
 } from '@catan/shared';
 import type {
+  Archetype,
   EdgeId,
+  StructureKind,
   Ghost,
   HexCoord,
   HexId,
@@ -140,14 +143,28 @@ export function makeMockView(opts: MockOptions = {}): PlayerView {
       coast[coast.length - 1]) as VertexId;
     const third = coast[(coast.indexOf(first) + 6) % coast.length] as VertexId;
     beacons[p.id] = first;
-    structures[first] = {
-      owner: p.id,
-      kind: i === 0 ? 'city' : 'settlement',
-      port: i !== 2,
-      castle: false,
-    };
-    structures[second] = { owner: p.id, kind: 'city', port: false, castle: i === 0 };
-    structures[third] = { owner: p.id, kind: 'settlement', port: false, castle: false };
+    // one of every level and archetype across the three players (a gallery for the board art)
+    const sets: Array<Array<[StructureKind, Archetype | undefined]>> = [
+      [
+        ['capital', 'port'],
+        ['city', 'fortress'],
+        ['village', 'trade'],
+      ],
+      [
+        ['city', 'port'],
+        ['village', 'gathering'],
+        ['settlement', undefined],
+      ],
+      [
+        ['village', 'fortress'],
+        ['city', 'gathering'],
+        ['village', 'port'],
+      ],
+    ];
+    const [k1, k2, k3] = sets[i % 3] as Array<[StructureKind, Archetype | undefined]>;
+    structures[first] = newStructure(p.id, (k1 as [StructureKind, Archetype?])[0], k1?.[1]);
+    structures[second] = newStructure(p.id, (k2 as [StructureKind, Archetype?])[0], k2?.[1]);
+    structures[third] = newStructure(p.id, (k3 as [StructureKind, Archetype?])[0], k3?.[1]);
     homeVertices[p.id] = [first, second, third];
     for (const [a, b] of [
       [first, second],
@@ -222,7 +239,7 @@ export function makeMockView(opts: MockOptions = {}): PlayerView {
       .flatMap((n) => neighbourVertices(n))
       .find((v) => !ring.has(v) && free(v) && landCount(v) === 3);
     if (hill) {
-      structures[hill] = { owner: 'p2', kind: 'city', port: false, castle: true };
+      structures[hill] = newStructure('p2', 'city', 'fortress');
       addStack('e-garrison', 'p2', hill, { infantry: 3 });
     }
   }

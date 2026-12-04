@@ -1,8 +1,9 @@
 // Rules module: upgrade
-// Upgrading structures: city, port, castle (Plan 8.5). Owns commands: upgrade:city,upgrade:port,upgrade:castle
+// Upgrading structures: settlement -> village (pick an archetype) -> city -> capital (one per
+// player). Owns commands: upgrade:village, upgrade:city, upgrade:capital
 //
-// City: own settlement. Port: own coastal settlement or city with a free berth next to it (a
-// water vertex a ship can dock at). Castle: own city. Fleet caps and ships live elsewhere.
+// Port archetype: needs a coast and a free berth next to the village (a water vertex a ship can
+// dock at). Fleet caps and ships live elsewhere.
 import { bagHas, bagSub } from '../bag';
 import type { CostKey } from '../config';
 import type { GameState, PlayerId, Structure, VertexId } from '../types';
@@ -45,56 +46,63 @@ function upgrade(
       text: `${playerName(next, playerId)} ${options.text}`,
       actor: playerId,
       at: [vertex],
-      public: options.kind === 'upgrade-castle',
+      public: options.kind === 'upgrade-capital',
     },
   ]);
 }
 
 export const handlers: HandlerMap = {
+  // Settlement -> village: the player picks the archetype, which stays for good.
+  'upgrade:village': defineHandler<'upgrade:village'>((state, playerId, cmd, ctx) =>
+    upgrade(state, playerId, cmd.vertex, ctx, {
+      cost: 'village',
+      kind: 'upgrade-village',
+      text: `upgraded a settlement to a ${cmd.archetype} village.`,
+      check: (s) => {
+        if (s.kind !== 'settlement') return 'Only a settlement can become a village.';
+        if (cmd.archetype === 'port') {
+          if (!isCoastalVertex(state, cmd.vertex)) return 'Ports can only be built on the coast.';
+          if (freeBerths(state, cmd.vertex, playerId).length === 0) {
+            return 'A port needs a free sea spot next to it for ships.';
+          }
+        }
+        return undefined;
+      },
+      apply: (s) => {
+        s.kind = 'village';
+        s.archetype = cmd.archetype;
+        s.port = cmd.archetype === 'port';
+        s.castle = cmd.archetype === 'fortress';
+      },
+    }),
+  ),
+
   'upgrade:city': defineHandler<'upgrade:city'>((state, playerId, cmd, ctx) =>
     upgrade(state, playerId, cmd.vertex, ctx, {
       cost: 'city',
       kind: 'upgrade-city',
-      text: 'upgraded a settlement to a city.',
-      check: (s) => (s.kind === 'city' ? 'That building is already a city.' : undefined),
+      text: 'upgraded a village to a city.',
+      check: (s) => (s.kind === 'village' ? undefined : 'Only a village can become a city.'),
       apply: (s) => {
         s.kind = 'city';
       },
     }),
   ),
 
-  'upgrade:port': defineHandler<'upgrade:port'>((state, playerId, cmd, ctx) =>
+  'upgrade:capital': defineHandler<'upgrade:capital'>((state, playerId, cmd, ctx) =>
     upgrade(state, playerId, cmd.vertex, ctx, {
-      cost: 'port',
-      kind: 'upgrade-port',
-      text: 'turned a building into a port.',
+      cost: 'capital',
+      kind: 'upgrade-capital',
+      text: 'made a city the capital.',
       check: (s) => {
-        if (s.port) return 'That building is already a port.';
-        if (!isCoastalVertex(state, cmd.vertex)) return 'Ports can only be built on the coast.';
-        if (freeBerths(state, cmd.vertex, playerId).length === 0) {
-          return 'A port needs a free sea spot next to it for ships.';
-        }
-        return undefined;
+        if (s.kind !== 'city') return 'Only a city can become the capital.';
+        const hasCapital = Object.values(state.structures).some(
+          (o) => o.owner === playerId && o.kind === 'capital',
+        );
+        return hasCapital ? 'You can only have one capital.' : undefined;
       },
       apply: (s) => {
-        s.port = true;
-      },
-    }),
-  ),
-
-  'upgrade:castle': defineHandler<'upgrade:castle'>((state, playerId, cmd, ctx) =>
-    upgrade(state, playerId, cmd.vertex, ctx, {
-      cost: 'castle',
-      kind: 'upgrade-castle',
-      text: 'built a castle.',
-      check: (s) => {
-        if (s.kind !== 'city') return 'A castle can only be built on a city.';
-        if (s.castle) return 'That city already has a castle.';
-        return undefined;
-      },
-      apply: (s) => {
-        s.castle = true;
-        s.garrisonHeal = true; // flag only: units have no hit points to restore (see README)
+        s.kind = 'capital';
       },
     }),
   ),

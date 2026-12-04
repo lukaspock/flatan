@@ -12,6 +12,7 @@
 //   seas     scoutParty (explore the hexes around an explored hex), levy (a free land unit at
 //            one of your buildings), seaChart (extra movement points for all your ships)
 // A card cannot be played in the turn it was bought, and only `maxPlayPerTurn` cards per turn.
+import { devCardDraws } from '../structures';
 import { bagAdd, bagGet, bagHas, bagSub } from '../bag';
 import type { BalanceConfig } from '../config';
 import { hexDistance, hexId, hexesWithin, parseHexId } from '../coords';
@@ -125,17 +126,32 @@ export const handlers: HandlerMap = {
     if (total <= 0) return fail('There are no development cards left.');
 
     // Weighted random draw from the remaining cards (seeded PRNG: replays stay identical).
-    let roll = nextInt(ctx.rng, total);
-    let kind: DevCardKind = DEV_CARD_KINDS[0] as DevCardKind;
-    for (const k of DEV_CARD_KINDS) {
-      const n = deck[k] ?? 0;
-      if (roll < n) {
-        kind = k;
-        break;
+    // A Trade structure draws several cards and keeps the best one (config devCards.quality);
+    // the others go back into the deck.
+    const draws = Math.min(
+      devCardDraws(Object.values(state.structures), playerId, ctx.config),
+      total,
+    );
+    const drawOne = (): DevCardKind => {
+      const left = DEV_CARD_KINDS.reduce((sum, k) => sum + (deck[k] ?? 0), 0);
+      let roll = nextInt(ctx.rng, left);
+      let picked: DevCardKind = DEV_CARD_KINDS[0] as DevCardKind;
+      for (const k of DEV_CARD_KINDS) {
+        const n = deck[k] ?? 0;
+        if (roll < n) {
+          picked = k;
+          break;
+        }
+        roll -= n;
       }
-      roll -= n;
-    }
-    deck[kind] = (deck[kind] ?? 0) - 1;
+      deck[picked] = (deck[picked] ?? 0) - 1;
+      return picked;
+    };
+    const drawn: DevCardKind[] = [];
+    for (let i = 0; i < draws; i++) drawn.push(drawOne());
+    const rank = (k: DevCardKind): number => ctx.config.devCards.quality.indexOf(k);
+    const kind = [...drawn].sort((x, y) => rank(x) - rank(y))[0] as DevCardKind;
+    for (const k of drawn.filter((_, i) => i !== drawn.indexOf(kind))) deck[k] = (deck[k] ?? 0) + 1;
 
     const next = cloneState(state);
     next.devDeck = deck;

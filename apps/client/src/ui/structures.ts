@@ -8,6 +8,12 @@ import {
   balance,
   bagGet,
   hexesOfVertex,
+  isCityOrAbove,
+  structureFleetCap,
+  supplyOfStructure,
+  ARCHETYPES,
+  type Archetype,
+  type Command,
   type Bag,
   type BalanceConfig,
   type PlayerView,
@@ -29,7 +35,7 @@ export function supplyMeter(view: PlayerView, config: BalanceConfig = balance): 
   let cap = 0;
   for (const s of Object.values(view.structures)) {
     if (s.owner !== view.me) continue;
-    cap += config.structures[s.kind].supply + (s.castle ? config.structures.castle.supplyBonus : 0);
+    cap += supplyOfStructure(s, config);
   }
   let used = 0;
   for (const stack of ownStacks(view))
@@ -39,12 +45,15 @@ export function supplyMeter(view: PlayerView, config: BalanceConfig = balance): 
 
 /** Ships against the fleet cap of my port cities (3 each). */
 export function fleetMeter(view: PlayerView, config: BalanceConfig = balance): Meter {
-  const ports = Object.values(view.structures).filter((s) => s.owner === view.me && s.port).length;
+  let cap = 0;
+  for (const s of Object.values(view.structures)) {
+    if (s.owner === view.me) cap += structureFleetCap(s, config);
+  }
   let used = 0;
   for (const stack of ownStacks(view)) {
     for (const u of SHIP_UNITS) used += stack.units[u] ?? 0;
   }
-  return { used, cap: ports * config.structures.port.fleetCap };
+  return { used, cap };
 }
 
 /** "You need 1 more brick and 2 more ore." or undefined when the hand covers the cost. */
@@ -93,10 +102,10 @@ export function recruitRows(
     const isShip = (SHIP_UNITS as readonly UnitType[]).includes(unit);
     let reason: string | undefined;
     if (unit === 'cavalry' || unit === 'siege') {
-      if (s.kind !== 'city') reason = t('recruit.needsCity');
+      if (!isCityOrAbove(s.kind)) reason = t('recruit.needsCity');
     } else if (isShip) {
       if (!s.port) reason = t('recruit.needsPort');
-      else if (unit === 'galleon' && s.kind !== 'city') reason = t('recruit.needsPortCity');
+      else if (unit === 'galleon' && !isCityOrAbove(s.kind)) reason = t('recruit.needsPortCity');
     }
     reason ??= wait;
     reason ??= missingResources(view.hand, scale(cost, count));
@@ -115,10 +124,13 @@ export function recruitRows(
   });
 }
 
-export type UpgradeKind = 'city' | 'port' | 'castle';
+export type UpgradeId =
+  'villagePort' | 'villageFortress' | 'villageTrade' | 'villageGathering' | 'city' | 'capital';
 
 export interface UpgradeRow {
-  kind: UpgradeKind;
+  /** Stable key, also the i18n suffix of the label (`menu.<id>`). */
+  id: UpgradeId;
+  command: Command;
   cost: Bag;
   /** Already built here: shown as a done tick, not as a button. */
   done: boolean;
@@ -128,7 +140,46 @@ export interface UpgradeRow {
   perk: string;
 }
 
-/** City, port city and castle for one own structure, with the prerequisites in plain language. */
+const VILLAGE_ID = {
+  port: 'villagePort',
+  fortress: 'villageFortress',
+  trade: 'villageTrade',
+  gathering: 'villageGathering',
+} as const satisfies Record<Archetype, string>;
+
+function perkFor(archetype: Archetype, config: BalanceConfig): string {
+  const a = config.archetypes;
+  switch (archetype) {
+    case 'port':
+      return t('upgrade.perk.villagePort', {
+        v: a.port.fleetCap.village,
+        c: a.port.fleetCap.city,
+        k: a.port.fleetCap.capital,
+      });
+    case 'fortress':
+      return t('upgrade.perk.villageFortress', {
+        v: a.fortress.defense.village,
+        c: a.fortress.defense.city,
+        k: a.fortress.defense.capital,
+      });
+    case 'trade':
+      return t('upgrade.perk.villageTrade', {
+        v: a.trade.protectedCards.village,
+        c: a.trade.protectedCards.city,
+        k: a.trade.protectedCards.capital,
+        dc: a.trade.devCardDraw.city,
+        dk: a.trade.devCardDraw.capital,
+      });
+    case 'gathering':
+      return t('upgrade.perk.villageGathering', {
+        v: a.gathering.production.village,
+        c: a.gathering.production.city,
+        k: a.gathering.production.capital,
+      });
+  }
+}
+
+/** The next step of the ladder for one own structure, with prerequisites in plain language. */
 export function upgradeRows(
   view: PlayerView,
   vertex: VertexId,
@@ -139,35 +190,58 @@ export function upgradeRows(
   const coastal = hexesOfVertex(vertex).some((h) => view.explored[h]?.terrain === 'sea');
   const wait = turnProblem(view);
   const row = (
-    kind: UpgradeKind,
-    done: boolean,
+    id: UpgradeId,
+    command: Command,
+    cost: Bag,
     prerequisite: string | undefined,
     perk: string,
   ): UpgradeRow => {
-    const cost = config.costs[kind];
-    const reason = done ? undefined : (prerequisite ?? wait ?? missingResources(view.hand, cost));
+    const reason = prerequisite ?? wait ?? missingResources(view.hand, cost);
     return {
-      kind,
+      id,
+      command,
       cost,
-      done,
-      enabled: !done && reason === undefined,
+      done: false,
+      enabled: reason === undefined,
       perk,
       ...(reason ? { reason } : {}),
     };
   };
-  return [
-    row('city', s.kind === 'city', undefined, t('upgrade.perk.city')),
-    row(
-      'port',
-      s.port,
-      coastal ? undefined : t('upgrade.needsCoast'),
-      t('upgrade.perk.port', { cap: config.structures.port.fleetCap }),
-    ),
-    row(
-      'castle',
-      s.castle,
-      s.kind === 'city' ? undefined : t('upgrade.needsCity'),
-      t('upgrade.perk.castle'),
-    ),
-  ];
+  if (s.kind === 'settlement') {
+    return ARCHETYPES.map((archetype) =>
+      row(
+        VILLAGE_ID[archetype],
+        { type: 'upgrade:village', vertex, archetype },
+        config.costs.village,
+        archetype === 'port' && !coastal ? t('upgrade.needsCoast') : undefined,
+        perkFor(archetype, config),
+      ),
+    );
+  }
+  if (s.kind === 'village') {
+    return [
+      row(
+        'city',
+        { type: 'upgrade:city', vertex },
+        config.costs.city,
+        undefined,
+        t('upgrade.perk.city'),
+      ),
+    ];
+  }
+  if (s.kind === 'city') {
+    const hasCapital = Object.values(view.structures).some(
+      (o) => o.owner === view.me && o.kind === 'capital',
+    );
+    return [
+      row(
+        'capital',
+        { type: 'upgrade:capital', vertex },
+        config.costs.capital,
+        hasCapital ? t('upgrade.oneCapital') : undefined,
+        t('upgrade.perk.capital'),
+      ),
+    ];
+  }
+  return [];
 }

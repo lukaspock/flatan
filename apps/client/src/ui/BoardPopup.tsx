@@ -82,19 +82,34 @@ function popupActions(
   return actionsFor(view, selection).filter((a) => a.command.type !== 'recruit');
 }
 
+const VILLAGE_MENU = {
+  port: 'villagePort',
+  fortress: 'villageFortress',
+  trade: 'villageTrade',
+  gathering: 'villageGathering',
+} as const;
+type MenuKey =
+  (typeof VILLAGE_MENU)[keyof typeof VILLAGE_MENU] | 'road' | 'settlement' | 'city' | 'capital';
 const COST_KEY = {
   'build:road': 'road',
   'build:settlement': 'settlement',
   'upgrade:city': 'city',
-  'upgrade:port': 'port',
-  'upgrade:castle': 'castle',
+  'upgrade:capital': 'capital',
 } as const;
 
 /** A compact button: what it builds, with the materials it costs small next to it (no numbers). */
 function PopupButton({ action, busy }: { action: LegalAction; busy: boolean }) {
   const send = useGame((s) => s.send);
-  const key = COST_KEY[action.command.type as keyof typeof COST_KEY];
-  const cost = key ? balance.costs[key] : undefined;
+  const cmd = action.command;
+  const key: MenuKey | undefined =
+    cmd.type === 'upgrade:village'
+      ? VILLAGE_MENU[cmd.archetype]
+      : COST_KEY[cmd.type as keyof typeof COST_KEY];
+  const cost = key
+    ? balance.costs[
+        key.startsWith('village') ? 'village' : (key as 'road' | 'settlement' | 'city' | 'capital')
+      ]
+    : undefined;
   const mats = cost ? RESOURCES.filter((r) => (cost[r] ?? 0) > 0) : [];
   const text = tr(action.label);
   return (

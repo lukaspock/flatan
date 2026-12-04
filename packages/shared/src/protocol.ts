@@ -76,8 +76,12 @@ const robberDiscard = z.object({ type: z.literal('robber:discard'), cards: bagSc
 const buildRoad = z.object({ type: z.literal('build:road'), edge: id });
 const buildSettlement = z.object({ type: z.literal('build:settlement'), vertex: id });
 const upgradeCity = z.object({ type: z.literal('upgrade:city'), vertex: id });
-const upgradePort = z.object({ type: z.literal('upgrade:port'), vertex: id });
-const upgradeCastle = z.object({ type: z.literal('upgrade:castle'), vertex: id });
+const upgradeVillage = z.object({
+  type: z.literal('upgrade:village'),
+  vertex: id,
+  archetype: z.enum(['port', 'fortress', 'trade', 'gathering']),
+});
+const upgradeCapital = z.object({ type: z.literal('upgrade:capital'), vertex: id });
 
 // Units and ships
 const recruit = z.object({
@@ -170,8 +174,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   buildRoad,
   buildSettlement,
   upgradeCity,
-  upgradePort,
-  upgradeCastle,
+  upgradeVillage,
+  upgradeCapital,
   recruit,
   move,
   attack,

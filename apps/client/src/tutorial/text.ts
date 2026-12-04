@@ -97,9 +97,9 @@ const en = {
   'tut.settlement.title': 'Build a settlement',
   'tut.settlement.body':
     'A settlement costs {cost}. It needs one of your roads next to it and must be at least two edges away from every other settlement: the distance rule. Choose Settlement and click the glowing spot.',
-  'tut.city.title': 'Upgrade to a city',
+  'tut.city.title': 'Make it a port village',
   'tut.city.body':
-    'Click your first settlement, then Upgrade: City ({cost}). A city pays double, sees farther, holds more troops and is worth 2 VP instead of 1.',
+    'Click your first settlement, then Upgrade: Village: Port ({cost}). A village picks one archetype for good: Port (ships and harbour trade), Fortress (defence), Trade (safe cards) or Gathering (more resources). Your coast makes Port a good choice.',
 
   'tut.hand.title': 'Your hand',
   'tut.hand.body':
@@ -121,9 +121,9 @@ const en = {
   'tut.robber.body':
     "The robber blocks the hex it stands on. Click the glowing hex next to the Bot's settlements, then confirm: you steal one random card from the Bot.",
 
-  'tut.port.title': 'Make it a port city',
+  'tut.port.title': 'Upgrade to a city',
   'tut.port.body':
-    'Select your city again and choose Upgrade: Port city ({cost}). It needs free sea next to it. A port is a shipyard and gives you cheaper bank trades.',
+    'Select your village again and choose Upgrade: City ({cost}). A city pays double, sees farther, holds more troops and keeps its archetype. Later one city can become your only capital.',
   'tut.harbor.title': 'Harbour trade',
   'tut.harbor.body':
     'With a port the bank asks only {ratio} cards for 1. Trade again and feel the difference.',
@@ -183,7 +183,7 @@ const en = {
     "Your stack stands where enemy roads start. Select it and press Pillage road: roll a die, add your stack's supply and reach {threshold} to take the road over. A failure costs a unit.",
   'tut.siege.title': 'Castles and siege engines',
   'tut.siege.body':
-    'A castle has defence {defense}. Winning against it only kills defenders: it can be conquered only by an army with a siege engine, which hits buildings {mult} times as hard. Siege engines are built in cities.',
+    'A fortress city has defence {defense}. Winning against it only kills defenders: it can be conquered only by an army with a siege engine, which hits buildings {mult} times as hard. Siege engines are built in cities.',
   'tut.naval.title': 'Ships fight too',
   'tut.naval.body':
     'Frigates and galleons battle other ships at sea (no terrain bonus) and can shell a coastal garrison. A warship next to an enemy port blockades it: no new ships, no harbour trade.',
@@ -286,9 +286,9 @@ const de: Record<TutKey, string> = {
   'tut.settlement.title': 'Baue eine Siedlung',
   'tut.settlement.body':
     'Eine Siedlung kostet {cost}. Sie braucht eine eigene Straße daneben und muss mindestens zwei Kanten von jeder anderen Siedlung entfernt sein: die Abstandsregel. Wähle Siedlung und klicke auf den leuchtenden Platz.',
-  'tut.city.title': 'Baue zur Stadt aus',
+  'tut.city.title': 'Mach sie zum Hafendorf',
   'tut.city.body':
-    'Klicke auf deine erste Siedlung, dann auf Ausbauen: Stadt ({cost}). Eine Stadt zahlt doppelt, sieht weiter, fasst mehr Truppen und zählt 2 SP statt 1.',
+    'Klicke auf deine erste Siedlung, dann auf Ausbauen: Dorf: Hafen ({cost}). Ein Dorf wählt einen Archetyp für immer: Hafen (Schiffe und Handel), Festung (Verteidigung), Handel (sichere Karten) oder Sammler (mehr Rohstoffe). Deine Küste passt zum Hafen.',
 
   'tut.hand.title': 'Deine Hand',
   'tut.hand.body':
@@ -310,9 +310,9 @@ const de: Record<TutKey, string> = {
   'tut.robber.body':
     'Der Räuber blockiert das Feld, auf dem er steht. Klicke auf das leuchtende Feld neben den Siedlungen des Bots und bestätige: Du stiehlst dem Bot eine zufällige Karte.',
 
-  'tut.port.title': 'Mach sie zur Hafenstadt',
+  'tut.port.title': 'Baue zur Stadt aus',
   'tut.port.body':
-    'Wähle deine Stadt erneut und klicke auf Ausbauen: Hafenstadt ({cost}). Daneben muss freies Meer sein. Ein Hafen ist eine Werft und macht Banktausch günstiger.',
+    'Wähle dein Dorf erneut und klicke auf Ausbauen: Stadt ({cost}). Eine Stadt zahlt doppelt, sieht weiter, fasst mehr Truppen und behält ihren Archetyp. Später kann eine Stadt deine einzige Hauptstadt werden.',
   'tut.harbor.title': 'Hafenhandel',
   'tut.harbor.body':
     'Mit einem Hafen will die Bank nur {ratio} Karten für 1. Tausche noch einmal und spüre den Unterschied.',

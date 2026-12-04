@@ -127,9 +127,9 @@ describe('resolveCombat', () => {
   });
 
   it('a castle can only be captured with a siege engine', () => {
-    const castle = { kind: 'city', castle: true, port: false } as const;
+    const castle = { kind: 'city', castle: true, port: false, archetype: 'fortress' } as const;
     const noSiege = resolveCombat({ units: { cavalry: 10 } }, undefined, castle, plain, makeRng(5));
-    expect(noSiege.structureDefense).toBe(6);
+    expect(noSiege.structureDefense).toBe(5);
     expect(noSiege.attackerWins).toBe(true);
     expect(noSiege.castleProtected).toBe(true);
     expect(noSiege.structureCaptured).toBe(false);

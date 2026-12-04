@@ -7,6 +7,7 @@ import { verticesOfHex } from '../coords';
 import { refreshKnowledge } from '../fog/knowledge';
 import { computeVisible } from '../fog/vision';
 import { pick, shuffle } from '../rng';
+import { protectedCards } from '../structures';
 import {
   RESOURCES,
   type Bag,
@@ -34,8 +35,9 @@ function describe(bag: Bag): string {
 }
 
 /** How many cards a player owes after a 7 (0 when at or under the limit). */
-export function discardOwed(hand: Bag, threshold: number): number {
-  const total = bagTotal(hand);
+export function discardOwed(hand: Bag, threshold: number, safe = 0): number {
+  // Cards a Trade structure protects count neither towards the limit nor towards the discard.
+  const total = Math.max(0, bagTotal(hand) - safe);
   return total > threshold ? Math.floor(total / 2) : 0;
 }
 
@@ -88,7 +90,8 @@ export function discardForSeven(
   const owing: Record<PlayerId, number> = {};
   for (const player of next.players) {
     if (player.eliminated) continue;
-    const count = discardOwed(player.hand, ctx.config.discardThreshold);
+    const safe = protectedCards(Object.values(next.structures), player.id, ctx.config);
+    const count = discardOwed(player.hand, ctx.config.discardThreshold, safe);
     if (count === 0) continue;
     if (!player.connected || player.idle) {
       takeCards(player, randomDiscard(player.hand, count, ctx.rng), events);
@@ -155,7 +158,7 @@ export function moveRobber(
   state: GameState,
   playerId: PlayerId,
   cmd: { hex: string; victim?: string },
-  ctx: Pick<RuleContext, 'rng'>,
+  ctx: Pick<RuleContext, 'rng' | 'config'>,
   phaseAfter: GameState['turn']['phase'],
 ): Result {
   {
@@ -185,7 +188,10 @@ export function moveRobber(
     }
 
     const candidates = robberVictims(state, cmd.hex, playerId);
-    const withCards = candidates.filter((id) => bagTotal(getPlayer(state, id).hand) > 0);
+    const stealable = (id: PlayerId): boolean =>
+      bagTotal(getPlayer(state, id).hand) >
+      protectedCards(Object.values(state.structures), id, ctx.config);
+    const withCards = candidates.filter(stealable);
     let victim: PlayerId | undefined;
     if (!inSight) {
       // Buildings out of sight must not be revealed by errors: steal from a random one, if any.
@@ -215,7 +221,7 @@ export function moveRobber(
     ];
 
     const target = victim ? getPlayer(next, victim) : undefined;
-    if (target && bagTotal(target.hand) > 0) {
+    if (target && stealable(target.id)) {
       const card = pick(ctx.rng, cardsOf(target.hand));
       target.hand = bagSub(target.hand, { [card]: 1 });
       const thief = getPlayer(next, playerId);

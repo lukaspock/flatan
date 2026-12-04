@@ -226,7 +226,7 @@ export function DevCards() {
   } else if (active === 'levy') {
     const kind = vertexSel ? view.structures[vertexSel]?.kind : undefined;
     const units: LandUnit[] =
-      kind === 'city'
+      kind === 'city' || kind === 'capital'
         ? ['scout', 'infantry', 'archer', 'cavalry', 'siege']
         : ['scout', 'infantry', 'archer'];
     const chosen = units.includes(unit) ? unit : 'infantry';

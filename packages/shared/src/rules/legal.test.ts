@@ -27,7 +27,13 @@ describe('legalActions', () => {
 
   it('upgrade to city: enabled only when affordable, with a reason otherwise', () => {
     const s = game();
-    s.structures[H] = { owner: 'a', kind: 'settlement', port: false, castle: false };
+    s.structures[H] = {
+      owner: 'a',
+      kind: 'village',
+      archetype: 'trade',
+      port: false,
+      castle: false,
+    };
     const poor = types(s, { kind: 'vertex', id: H }).find((a) => a.command.type === 'upgrade:city');
     expect(poor).toMatchObject({ enabled: false, reason: 'You need 1 more grain and 3 more ore.' });
     s.players[0]!.hand = { grain: 2, ore: 3 };

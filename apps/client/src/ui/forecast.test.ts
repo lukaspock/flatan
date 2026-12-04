@@ -111,12 +111,12 @@ describe('forecastCombat', () => {
     expect(f.known && f.capturesStructure).toBe(true);
   });
 
-  it('uses castle defence instead of the city value', () => {
+  it('uses fortress defence instead of the city value', () => {
     const view = viewWith({
       structures: { [target]: { owner: 'p1', kind: 'city', port: false, castle: true } },
     });
     const f = forecastCombat(view, mine({ infantry: 9 }), target);
-    expect(f.known && f.defensePower).toBe(balance.structures.castle.defense);
+    expect(f.known && f.defensePower).toBe(balance.archetypes.fortress.defense.city);
   });
 
   it('says a castle holds unless a siege engine is along', () => {

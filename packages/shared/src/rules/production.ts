@@ -2,8 +2,7 @@
 // Resource production from dice rolls (Plan 8.4). Owns commands: (none, turn.ts calls produce()).
 //
 // A hex with the rolled number pays every adjacent structure's owner: settlement 1, city 2
-// (config.structures.*.production). The robber blocks its hex. Port and castle are upgrades and
-// keep the underlying production.
+// (config.structures.*.production). The robber blocks its hex. A Gathering archetype adds to it.
 import { balance, type BalanceConfig } from '../config';
 import { bagAdd } from '../bag';
 import { verticesOfHex } from '../coords';
@@ -15,6 +14,7 @@ import {
   type PlayerId,
   type Res,
 } from '../types';
+import { structureProduction } from '../structures';
 import { cloneState } from './guards';
 import type { HandlerMap } from './types';
 
@@ -34,7 +34,7 @@ export function productionFor(
     for (const vertex of verticesOfHex(hexId)) {
       const structure = state.structures[vertex];
       if (!structure) continue;
-      const amount = config.structures[structure.kind].production;
+      const amount = structureProduction(structure, config);
       const bag = (gains[structure.owner] ??= {});
       bag[res] = (bag[res] ?? 0) + amount;
     }

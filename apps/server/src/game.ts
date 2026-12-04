@@ -54,8 +54,8 @@ const STRICT_LOCATION_COMMANDS = new Set([
   'build:road',
   'build:settlement',
   'upgrade:city',
-  'upgrade:port',
-  'upgrade:castle',
+  'upgrade:village',
+  'upgrade:capital',
 ]);
 const LOOSE_LOCATION_COMMANDS = new Set([
   'setup:place',

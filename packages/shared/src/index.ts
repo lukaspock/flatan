@@ -11,3 +11,4 @@ export * from './view';
 export * from './state';
 export * from './fog';
 export * from './rules';
+export * from './structures';

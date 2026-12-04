@@ -140,16 +140,18 @@ const EXACT: Record<string, string> = {
   'Only the player who made the offer can cancel it.':
     'Nur wer das Angebot gemacht hat, kann es zurückziehen.',
   'You do not have a building there.': 'Dort hast du kein Gebäude.',
-  'That building is already a city.': 'Dieses Gebäude ist schon eine Stadt.',
-  'That building is already a port.': 'Dieses Gebäude ist schon ein Hafen.',
+  'Only a settlement can become a village.': 'Nur eine Siedlung kann zum Dorf werden.',
+  'Only a village can become a city.': 'Nur ein Dorf kann zur Stadt werden.',
+  'Only a city can become the capital.': 'Nur eine Stadt kann zur Hauptstadt werden.',
+  'You can only have one capital.': 'Du kannst nur eine Hauptstadt haben.',
   'Ports can only be built on the coast.': 'Häfen kann man nur an der Küste bauen.',
   'A port needs a free sea spot next to it for ships.':
     'Ein Hafen braucht daneben einen freien Wasserplatz für Schiffe.',
   'You can only build ships at your own port.': 'Schiffe baust du nur in deinem eigenen Hafen.',
-  'Ships can only be built at a port. Upgrade this building to a port first.':
-    'Schiffe werden nur in einem Hafen gebaut. Baue dieses Gebäude zuerst zum Hafen aus.',
+  'Ships can only be built at a port. Only a village with the Port archetype has a shipyard.':
+    'Schiffe werden nur in einem Hafen gebaut. Nur ein Dorf mit dem Archetyp Hafen hat eine Werft.',
   'A galleon can only be built at a port that is also a city.':
-    'Eine Galeone wird nur in einem Hafen gebaut, der zugleich eine Stadt ist.',
+    'Eine Galeone wird nur in einem Hafen gebaut, der zugleich Stadt oder Hauptstadt ist.',
   'Enemy warships blockade this port: its shipyard is closed until they leave.':
     'Feindliche Kriegsschiffe blockieren diesen Hafen: Die Werft bleibt zu, bis sie abziehen.',
   'This port has no free sea spot next to it for a new ship.':
@@ -221,8 +223,11 @@ const EXACT: Record<string, string> = {
   'Build road': 'Straße bauen',
   'Build settlement': 'Siedlung bauen',
   'Upgrade to city': 'Zur Stadt ausbauen',
-  'Build port': 'Hafen bauen',
-  'Build castle': 'Burg bauen',
+  'Upgrade to capital': 'Zur Hauptstadt ausbauen',
+  'Village: port': 'Dorf: Hafen',
+  'Village: fortress': 'Dorf: Festung',
+  'Village: trade': 'Dorf: Handel',
+  'Village: gathering': 'Dorf: Sammler',
   'Move robber here': 'Räuber hierher setzen',
   Attack: 'Angreifen',
   'Pillage road': 'Straße plündern',
@@ -231,12 +236,17 @@ const EXACT: Record<string, string> = {
 const RULES: Rule[] = [
   [/^(.+) built a road\.$/, (m) => `${m[1]} hat eine Straße gebaut.`],
   [/^(.+) built a settlement\.$/, (m) => `${m[1]} hat eine Siedlung gebaut.`],
+  [/^(.+) upgraded a village to a city\.$/, (m) => `${m[1]} hat ein Dorf zur Stadt ausgebaut.`],
   [
-    /^(.+) upgraded a settlement to a city\.$/,
-    (m) => `${m[1]} hat eine Siedlung zur Stadt ausgebaut.`,
+    /^(.+) upgraded a settlement to a (port|fortress|trade|gathering) village\.$/,
+    (m) => {
+      const kind = { port: 'Hafen', fortress: 'Festungs', trade: 'Handels', gathering: 'Sammler' }[
+        m[2] as 'port'
+      ];
+      return `${m[1]} hat eine Siedlung zum ${m[2] === 'port' ? 'Hafendorf' : `${kind}dorf`} ausgebaut.`;
+    },
   ],
-  [/^(.+) turned a building into a port\.$/, (m) => `${m[1]} hat ein Gebäude zum Hafen gemacht.`],
-  [/^(.+) built a castle\.$/, (m) => `${m[1]} hat eine Burg gebaut.`],
+  [/^(.+) made a city the capital\.$/, (m) => `${m[1]} hat eine Stadt zur Hauptstadt gemacht.`],
   [
     /^(.+) rolled (\d+)(?: \((\d+) \+ (\d+)\))?\.$/,
     (m) => `${m[1]} hat ${m[2]} gewürfelt${m[3] ? ` (${m[3]} + ${m[4]})` : ''}.`,
@@ -328,8 +338,8 @@ const RULES: Rule[] = [
   ],
   [/^(.+) now has the Largest Army\.$/, (m) => `${m[1]} hat jetzt die größte Armee.`],
   [
-    /^(.+)'s castle cannot be taken without a siege engine\.$/,
-    (m) => `Die Burg von ${m[1]} fällt nur mit einer Belagerungsmaschine.`,
+    /^(.+)'s fortress cannot be taken without a siege engine\.$/,
+    (m) => `Die Festung von ${m[1]} fällt nur mit einer Belagerungsmaschine.`,
   ],
   [/^(.+)'s survivors retreat\.$/, (m) => `Die Überlebenden von ${m[1]} ziehen sich zurück.`],
   [
@@ -337,9 +347,16 @@ const RULES: Rule[] = [
     (m) => `Die Überlebenden von ${m[1]} können nirgends hin und werden vernichtet.`,
   ],
   [
-    /^(.+) captured (.+)'s (castle )?(settlement|city)\.$/,
-    (m) =>
-      `${m[1]} hat ${m[3] ? 'die Burg' : m[4] === 'city' ? 'die Stadt' : 'die Siedlung'} von ${m[2]} erobert.`,
+    /^(.+) captured (.+)'s (fortress )?(settlement|village|city|capital)\.$/,
+    (m) => {
+      const what = {
+        settlement: 'die Siedlung',
+        village: 'das Dorf',
+        city: 'die Stadt',
+        capital: 'die Hauptstadt',
+      }[m[4] as 'city'];
+      return `${m[1]} hat ${m[3] ? `${what} (Festung)` : what} von ${m[2]} erobert.`;
+    },
   ],
   [
     /^(.+) took over (.+)'s road \(rolled (\d+) \+ (\d+) supply\)\.$/,

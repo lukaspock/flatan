@@ -138,7 +138,7 @@ describe('ghosts', () => {
     expect(view.ghosts[FAR]).toMatchObject({
       owner: 'b',
       kind: 'city',
-      level: 2,
+      level: 3,
       seenAtRev: 5,
       port: true,
     });

@@ -1,28 +1,15 @@
-// Panel for one of my settlements / cities: upgrades (city, port city, castle) and the recruit
+// Panel for one of my settlements / cities: upgrades (village archetype, city, capital) and the recruit
 // menu. Entries that cannot be used show WHY in plain language instead of just being greyed out.
 import { balance, type Bag, type PlayerView, type UnitType, type VertexId } from '@catan/shared';
 import { useState } from 'react';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
 import { describeBag, unitName } from './derive';
-import {
-  fleetMeter,
-  recruitRows,
-  supplyMeter,
-  upgradeRows,
-  type Meter,
-  type UpgradeKind,
-} from './structures';
+import { fleetMeter, recruitRows, supplyMeter, upgradeRows, type Meter } from './structures';
 import { HoverTip } from './HoverTip';
 import { InfoTip } from './InfoTip';
 import { t } from './text';
 import { UnitIcon } from './UnitIcon';
-
-const UPGRADE_COMMAND = {
-  city: 'upgrade:city',
-  port: 'upgrade:port',
-  castle: 'upgrade:castle',
-} as const satisfies Record<UpgradeKind, string>;
 
 function MeterBar({ label, meter, hint }: { label: string; meter: Meter; hint: string }) {
   const full = meter.cap > 0 && meter.used >= meter.cap;
@@ -68,8 +55,8 @@ function Upgrades({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
         {t('menu.upgrade')}
         <InfoTip>
           {rows.map((row) => (
-            <span key={row.kind} className="tip-line">
-              <strong>{t(`menu.${row.kind}`)}:</strong> {row.perk}
+            <span key={row.id} className="tip-line">
+              <strong>{t(`menu.${row.id}`)}:</strong> {row.perk}
               {!row.done && row.reason ? ` ${row.reason}` : ''}
             </span>
           ))}
@@ -77,15 +64,15 @@ function Upgrades({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
       </h3>
       <ul className="rows">
         {rows.map((row) => (
-          <li key={row.kind} className={row.done ? 'row-done' : ''}>
+          <li key={row.id} className={row.done ? 'row-done' : ''}>
             <button
               className="menu-entry"
               disabled={!row.enabled || inFlight > 0}
-              onClick={() => void send({ type: UPGRADE_COMMAND[row.kind], vertex })}
+              onClick={() => void send(row.command)}
             >
               <span>
                 {row.done ? '✓ ' : ''}
-                {t(`menu.${row.kind}`)}
+                {t(`menu.${row.id}`)}
               </span>
               <span className="muted small">
                 {row.done ? t('upgrade.done') : describeBag(row.cost)}
@@ -153,9 +140,8 @@ export function StructurePanel({ vertex }: { vertex: VertexId }) {
   const structure = view?.structures[vertex];
   if (!view || !structure || structure.owner !== view.me) return null;
   const name = [
-    structure.kind === 'city' ? t('menu.city') : t('menu.settlement'),
-    structure.port ? t('structure.port') : null,
-    structure.castle ? t('structure.castle') : null,
+    t(`menu.${structure.kind}`),
+    structure.archetype ? t(`archetype.${structure.archetype}`) : null,
   ]
     .filter(Boolean)
     .join(' · ');

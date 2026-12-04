@@ -76,7 +76,7 @@ describe('recruit', () => {
     ).toMatch(/Roll/);
   });
 
-  it('enforces the supply cap (settlements 3, city 5, castle +4; units count their supply)', () => {
+  it('enforces the supply cap (settlements 3, city 5, fortress +3; units count their supply)', () => {
     let g = game();
     expect(supplyCap(g, 'p1')).toBe(6);
     expect(supplyUsed(g, 'p1')).toBe(1);
@@ -85,12 +85,12 @@ describe('recruit', () => {
     expect(applyErr(g, 'p1', { type: 'recruit', vertex: A, unit: 'scout', count: 1 })).toMatch(
       /supply/,
     );
-    // a city adds 2, a castle 4 more
+    // a city adds 2, a fortress 3 more
     g = withStructure(g, A, 'p1', 'city', { castle: true });
-    expect(supplyCap(g, 'p1')).toBe(3 + 5 + 4);
-    g = applyOk(g, 'p1', { type: 'recruit', vertex: A, unit: 'cavalry', count: 3 }).state; // 6 supply
-    expect(supplyUsed(g, 'p1')).toBe(12);
-    expect(applyErr(g, 'p1', { type: 'recruit', vertex: A, unit: 'scout', count: 1 })).toMatch(
+    expect(supplyCap(g, 'p1')).toBe(3 + 5 + 3);
+    g = applyOk(g, 'p1', { type: 'recruit', vertex: A, unit: 'cavalry', count: 2 }).state; // 4 supply
+    expect(supplyUsed(g, 'p1')).toBe(10);
+    expect(applyErr(g, 'p1', { type: 'recruit', vertex: A, unit: 'siege', count: 1 })).toMatch(
       /supply/,
     );
   });

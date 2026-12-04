@@ -18,9 +18,13 @@ import {
   verticesOfEdge,
 } from '../coords';
 import type { Command } from '../protocol';
+import { isCityOrAbove } from '../structures';
 import {
+  ARCHETYPES,
   RESOURCES,
   SHIP_UNITS,
+  STRUCTURE_KINDS,
+  type StructureKind,
   type Bag,
   type EdgeId,
   type UnitType,
@@ -115,7 +119,7 @@ function touchesSea(view: PlayerView, hexes: string[]): boolean {
 function knownStructureAt(view: PlayerView, vertex: VertexId): boolean {
   if (view.structures[vertex]) return true;
   const g = view.ghosts[vertex];
-  return g !== undefined && (g.kind === 'settlement' || g.kind === 'city');
+  return g !== undefined && (STRUCTURE_KINDS as readonly string[]).includes(g.kind);
 }
 
 /** Distance rule: no known structure on a neighbouring vertex. */
@@ -221,6 +225,20 @@ const buildProvider: LegalProvider = (ctx) => {
       }
     } else if (s.owner === view.me) {
       if (s.kind === 'settlement') {
+        for (const archetype of ARCHETYPES) {
+          const problem =
+            archetype === 'port' && !touchesSea(view, hexes)
+              ? 'Ports can only be built on the coast.'
+              : mainPhaseProblem(ctx, config.costs.village);
+          out.push(
+            action(
+              { type: 'upgrade:village', vertex, archetype },
+              `Village: ${archetype}`,
+              problem,
+            ),
+          );
+        }
+      } else if (s.kind === 'village') {
         out.push(
           action(
             { type: 'upgrade:city', vertex },
@@ -228,22 +246,17 @@ const buildProvider: LegalProvider = (ctx) => {
             mainPhaseProblem(ctx, config.costs.city),
           ),
         );
-      }
-      if (!s.port && touchesSea(view, hexes)) {
-        out.push(
-          action(
-            { type: 'upgrade:port', vertex },
-            'Build port',
-            mainPhaseProblem(ctx, config.costs.port),
-          ),
+      } else if (s.kind === 'city') {
+        const hasCapital = Object.values(view.structures).some(
+          (o) => o.owner === view.me && o.kind === 'capital',
         );
-      }
-      if (s.kind === 'city' && !s.castle) {
         out.push(
           action(
-            { type: 'upgrade:castle', vertex },
-            'Build castle',
-            mainPhaseProblem(ctx, config.costs.castle),
+            { type: 'upgrade:capital', vertex },
+            'Upgrade to capital',
+            hasCapital
+              ? 'You can only have one capital.'
+              : mainPhaseProblem(ctx, config.costs.capital),
           ),
         );
       }
@@ -257,11 +270,12 @@ const buildProvider: LegalProvider = (ctx) => {
 const LAND_BASIC: UnitType[] = ['scout', 'infantry', 'archer'];
 
 /** Which unit types an own structure can recruit (Plan 8.6). Berth and cap checks stay server-side. */
-export function recruitableUnits(s: { kind: 'settlement' | 'city'; port: boolean }): UnitType[] {
-  const out: UnitType[] = s.kind === 'city' ? [...LAND_BASIC, 'cavalry', 'siege'] : [...LAND_BASIC];
+export function recruitableUnits(s: { kind: StructureKind; port: boolean }): UnitType[] {
+  const big = isCityOrAbove(s.kind);
+  const out: UnitType[] = big ? [...LAND_BASIC, 'cavalry', 'siege'] : [...LAND_BASIC];
   if (s.port) {
     out.push('scoutShip', 'tradeShip', 'transport', 'frigate');
-    if (s.kind === 'city') out.push('galleon');
+    if (big) out.push('galleon');
   }
   return out;
 }

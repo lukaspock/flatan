@@ -8,9 +8,9 @@
   "costs": {
     "road": { "wood": 1, "brick": 1 },
     "settlement": { "wood": 1, "brick": 1, "wool": 1, "grain": 1 },
+    "village": { "wood": 1, "brick": 1, "wool": 1, "grain": 1 },
     "city": { "grain": 2, "ore": 3 },
-    "port": { "wood": 2, "brick": 1, "ore": 1 },
-    "castle": { "brick": 3, "ore": 3, "grain": 1 },
+    "capital": { "brick": 3, "ore": 3, "grain": 2, "wool": 1 },
     "scout": { "wool": 1, "grain": 1 },
     "infantry": { "grain": 1, "wool": 1 },
     "archer": { "wood": 1, "wool": 1 },
@@ -36,9 +36,27 @@
   },
   "structures": {
     "settlement": { "defense": 1, "vision": 2, "supply": 3, "vp": 1, "production": 1 },
+    "village": { "defense": 1, "vision": 2, "supply": 4, "vp": 1, "production": 1 },
     "city": { "defense": 2, "vision": 3, "supply": 5, "vp": 2, "production": 2 },
-    "port": { "visionBonus": 1, "fleetCap": 3 },
-    "castle": { "defense": 6, "vision": 4, "supplyBonus": 4, "vpBonus": 1 }
+    "capital": { "defense": 3, "vision": 4, "supply": 7, "vp": 3, "production": 3 }
+  },
+  "archetypes": {
+    "port": {
+      "visionBonus": 1,
+      "fleetCap": { "village": 3, "city": 4, "capital": 5 },
+      "capitalBankRatio": 2
+    },
+    "fortress": {
+      "defense": { "village": 3, "city": 5, "capital": 8 },
+      "supplyBonus": { "village": 2, "city": 3, "capital": 4 },
+      "visionBonus": 1,
+      "siegeFrom": "city"
+    },
+    "trade": {
+      "protectedCards": { "village": 2, "city": 4, "capital": 6 },
+      "devCardDraw": { "village": 1, "city": 2, "capital": 3 }
+    },
+    "gathering": { "production": { "village": 1, "city": 1, "capital": 2 } }
   },
   "combat": {
     "loserLossRatio": 0.7,
@@ -68,6 +86,16 @@
       "levy": 3,
       "seaChart": 3
     },
+    "quality": [
+      "victoryPoint",
+      "knight",
+      "monopoly",
+      "yearOfPlenty",
+      "roadBuilding",
+      "levy",
+      "seaChart",
+      "scoutParty"
+    ],
     "maxPlayPerTurn": 1,
     "victoryPointValue": 1,
     "scoutRadius": 2,

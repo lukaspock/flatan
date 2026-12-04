@@ -2,8 +2,8 @@
 // Layers (bottom to top): parchment, terrain, fog, roads, ghosts, structures, robber, stacks,
 // labels, overlay (hints, hover, selection).
 import { Application, Container, Graphics, Sprite, Text, TilingSprite } from 'pixi.js';
-import { balance, edgesOfHex, hexesOfEdge, parseHexId } from '@catan/shared';
-import type { EdgeId, PlayerView, UnitType } from '@catan/shared';
+import { balance, structureLevel, edgesOfHex, hexesOfEdge, parseHexId } from '@catan/shared';
+import type { EdgeId, PlayerView, StructureKind, UnitType } from '@catan/shared';
 import { buildTextures, destroyTextures, foamContext, landMask, SEA_VARIANTS } from './art';
 import type { BoardTextures } from './art';
 import {
@@ -473,7 +473,7 @@ export class BoardRenderer {
         this.structures,
         this.structureLayer,
         id,
-        `${info.colour}|${info.shape}|${s.kind}|${s.port}|${s.castle}`,
+        `${info.colour}|${info.shape}|${s.kind}|${s.archetype ?? ''}`,
         p.x,
         p.y,
         48,
@@ -481,13 +481,14 @@ export class BoardRenderer {
           const c = new Container();
           c.position.set(p.x, p.y);
           const g = new Graphics();
-          drawStructure(g, s.kind, s.port, s.castle, info.colour);
-          drawOwnerBadge(g, info.shape, info.colour, s.castle ? -18 : -13, s.castle ? 14 : 10);
+          drawStructure(g, s.kind, s.archetype, info.colour);
+          const castleLook = s.castle && (s.kind === 'city' || s.kind === 'capital');
+          drawOwnerBadge(g, info.shape, info.colour, castleLook ? -18 : -13, castleLook ? 14 : 10);
           c.addChild(g);
           return c;
         },
       );
-      if (s.kind === 'city' || s.castle) {
+      if (s.kind === 'city' || s.kind === 'capital' || s.castle) {
         labelWanted.add(id);
         this.upsert(
           this.labels,
@@ -533,7 +534,7 @@ export class BoardRenderer {
         this.ghosts,
         this.ghostLayer,
         id,
-        `${gh.kind}|${gh.level}|${info.colour}`,
+        `${gh.kind}|${gh.level}|${gh.archetype ?? ''}|${gh.castle ? 1 : 0}|${info.colour}`,
         p.x,
         p.y,
         48,
@@ -553,7 +554,12 @@ export class BoardRenderer {
             const body = new Container();
             body.position.set(p.x, p.y);
             const g = new Graphics();
-            drawStructure(g, gh.kind, false, gh.level >= 2, info.colour);
+            drawStructure(
+              g,
+              gh.kind as StructureKind,
+              gh.archetype ?? (gh.castle ? 'fortress' : undefined),
+              info.colour,
+            );
             drawOwnerBadge(g, info.shape, info.colour, -13, 10);
             const ring = new Graphics();
             drawGhostRing(ring, 21);
@@ -739,7 +745,11 @@ export class BoardRenderer {
     let best: string | undefined;
     for (const [id, s] of Object.entries(view.structures)) {
       if (s.owner !== view.me) continue;
-      if (!best || s.castle || (s.kind === 'city' && !view.structures[best]?.castle)) best = id;
+      if (
+        !best ||
+        structureLevel(s.kind) > structureLevel(view.structures[best]?.kind ?? 'settlement')
+      )
+        best = id;
     }
     return best;
   }

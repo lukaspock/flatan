@@ -161,59 +161,44 @@ describe('build:settlement', () => {
   });
 });
 
-describe('upgrade:city', () => {
-  it('turns a settlement into a city for the configured cost', () => {
+const village = (g: GameState, v: string = A.settlementA) => withStructure(g, v, 'p1', 'village');
+
+describe('upgrade:village', () => {
+  it('turns a settlement into a village with the chosen archetype for the configured cost', () => {
     const { state } = applyOk(rich(makeSmallGame(2)), 'p1', {
-      type: 'upgrade:city',
+      type: 'upgrade:village',
       vertex: A.settlementA,
+      archetype: 'gathering',
     });
-    expect(state.structures[A.settlementA]?.kind).toBe('city');
-    expect(state.players[0]?.hand).toEqual({ wood: 5, brick: 5, wool: 5, grain: 3, ore: 2 });
+    expect(state.structures[A.settlementA]).toMatchObject({
+      kind: 'village',
+      archetype: 'gathering',
+      port: false,
+      castle: false,
+    });
+    expect(state.players[0]?.hand).toEqual({ wood: 4, brick: 4, wool: 4, grain: 4, ore: 5 });
   });
 
-  it('rejects empty spots, enemy buildings, existing cities and missing resources', () => {
-    const g = rich(makeSmallGame(2));
-    expect(applyErr(g, 'p1', { type: 'upgrade:city', vertex: A.innerA })).toMatch(/do not have/);
-    expect(applyErr(g, 'p1', { type: 'upgrade:city', vertex: B.settlementA })).toMatch(
-      /do not have/,
-    );
-    expect(
-      applyErr(withStructure(g, A.settlementA, 'p1', 'city'), 'p1', {
-        type: 'upgrade:city',
-        vertex: A.settlementA,
-      }),
-    ).toMatch(/already a city/);
-    expect(applyErr(makeSmallGame(2), 'p1', { type: 'upgrade:city', vertex: A.settlementA })).toBe(
-      'You need 1 more grain and 3 more ore.',
-    );
-  });
-});
-
-describe('upgrade:port', () => {
-  it('upgrades a coastal settlement that has a free berth', () => {
-    const { state } = applyOk(rich(makeSmallGame(2)), 'p1', {
-      type: 'upgrade:port',
+  it('fortress sets the castle flag, port needs a coast and a free berth', () => {
+    const f = applyOk(rich(makeSmallGame(2)), 'p1', {
+      type: 'upgrade:village',
+      vertex: A.settlementA,
+      archetype: 'fortress',
+    }).state;
+    expect(f.structures[A.settlementA]).toMatchObject({ archetype: 'fortress', castle: true });
+    const p = applyOk(rich(makeSmallGame(2)), 'p1', {
+      type: 'upgrade:village',
       vertex: A.settlementB,
-    });
-    expect(state.structures[A.settlementB]).toMatchObject({ port: true, kind: 'settlement' });
-    expect(state.players[0]?.hand).toEqual({ wood: 3, brick: 4, wool: 5, grain: 5, ore: 4 });
+      archetype: 'port',
+    }).state;
+    expect(p.structures[A.settlementB]).toMatchObject({ archetype: 'port', port: true });
+    const inland = withStructure(rich(makeSmallGame(2)), I5, 'p1');
+    expect(
+      applyErr(inland, 'p1', { type: 'upgrade:village', vertex: I5, archetype: 'port' }),
+    ).toMatch(/coast/);
   });
 
-  it('also works on a city and refuses a second port', () => {
-    let g = withStructure(rich(makeSmallGame(2)), A.settlementA, 'p1', 'city');
-    g = applyOk(g, 'p1', { type: 'upgrade:port', vertex: A.settlementA }).state;
-    expect(g.structures[A.settlementA]).toMatchObject({ kind: 'city', port: true });
-    expect(applyErr(g, 'p1', { type: 'upgrade:port', vertex: A.settlementA })).toMatch(
-      /already a port/,
-    );
-  });
-
-  it('refuses inland buildings', () => {
-    const g = withStructure(rich(makeSmallGame(2)), I5, 'p1');
-    expect(applyErr(g, 'p1', { type: 'upgrade:port', vertex: I5 })).toMatch(/coast/);
-  });
-
-  it('refuses when every berth next to it is taken by foreign ships', () => {
+  it('refuses a port when every berth is taken by foreign ships', () => {
     let g = rich(makeSmallGame(2));
     const berths = freeBerths(g, A.settlementB, 'p1');
     expect(berths.length).toBeGreaterThan(0);
@@ -228,36 +213,74 @@ describe('upgrade:port', () => {
         lastActedTurn: -1,
       };
     });
-    expect(applyErr(g, 'p1', { type: 'upgrade:port', vertex: A.settlementB })).toMatch(
-      /free sea spot/,
-    );
+    expect(
+      applyErr(g, 'p1', { type: 'upgrade:village', vertex: A.settlementB, archetype: 'port' }),
+    ).toMatch(/free sea spot/);
+  });
+
+  it('only works on own settlements and needs the resources', () => {
+    const g = rich(makeSmallGame(2));
+    const cmd = { type: 'upgrade:village', archetype: 'trade' } as const;
+    expect(applyErr(g, 'p1', { ...cmd, vertex: A.innerA })).toMatch(/do not have/);
+    expect(applyErr(g, 'p1', { ...cmd, vertex: B.settlementA })).toMatch(/do not have/);
+    expect(applyErr(village(g), 'p1', { ...cmd, vertex: A.settlementA })).toMatch(/settlement/);
+    expect(
+      applyErr(withHand(makeSmallGame(2), 'p1', {}), 'p1', { ...cmd, vertex: A.settlementA }),
+    ).toMatch(/You need/);
   });
 });
 
-describe('upgrade:castle', () => {
-  it('needs an own city', () => {
-    const g = rich(makeSmallGame(2));
-    expect(applyErr(g, 'p1', { type: 'upgrade:castle', vertex: A.settlementA })).toMatch(
-      /only be built on a city/,
-    );
-    const city = withStructure(g, A.settlementA, 'p1', 'city');
-    const { state } = applyOk(city, 'p1', { type: 'upgrade:castle', vertex: A.settlementA });
-    expect(state.structures[A.settlementA]).toMatchObject({ kind: 'city', castle: true });
-    expect(state.players[0]?.hand).toEqual({ wood: 5, brick: 2, wool: 5, grain: 4, ore: 2 });
-    expect(
-      applyErr({ ...state, players: state.players }, 'p1', {
-        type: 'upgrade:castle',
-        vertex: A.settlementA,
-      }),
-    ).toMatch(/already has a castle/);
+describe('upgrade:city', () => {
+  it('turns a village into a city for the configured cost and keeps the archetype', () => {
+    const g = withStructure(rich(makeSmallGame(2)), A.settlementA, 'p1', 'village', {
+      archetype: 'trade',
+    });
+    const { state } = applyOk(g, 'p1', { type: 'upgrade:city', vertex: A.settlementA });
+    expect(state.structures[A.settlementA]).toMatchObject({ kind: 'city', archetype: 'trade' });
+    expect(state.players[0]?.hand).toEqual({ wood: 5, brick: 5, wool: 5, grain: 3, ore: 2 });
   });
 
-  it('is refused for other players buildings and missing resources', () => {
-    const city = withStructure(rich(makeSmallGame(2)), A.settlementA, 'p1', 'city');
-    expect(applyErr(city, 'p2', { type: 'upgrade:castle', vertex: A.settlementA })).toMatch(/Ann/);
-    const poor = withHand(city, 'p1', {});
-    expect(applyErr(poor, 'p1', { type: 'upgrade:castle', vertex: A.settlementA })).toBe(
-      'You need 3 more brick and 3 more ore and 1 more grain.',
+  it('rejects settlements, empty spots, enemy buildings, cities and missing resources', () => {
+    const g = rich(makeSmallGame(2));
+    expect(applyErr(g, 'p1', { type: 'upgrade:city', vertex: A.settlementA })).toMatch(
+      /Only a village/,
     );
+    expect(applyErr(village(g), 'p1', { type: 'upgrade:city', vertex: A.innerA })).toMatch(
+      /do not have/,
+    );
+    expect(
+      applyErr(withStructure(g, A.settlementA, 'p1', 'city'), 'p1', {
+        type: 'upgrade:city',
+        vertex: A.settlementA,
+      }),
+    ).toMatch(/Only a village/);
+    expect(
+      applyErr(village(makeSmallGame(2)), 'p1', { type: 'upgrade:city', vertex: A.settlementA }),
+    ).toBe('You need 1 more grain and 3 more ore.');
+  });
+});
+
+describe('upgrade:capital', () => {
+  it('turns a city into the capital, once per player', () => {
+    const g = withStructure(rich(makeSmallGame(2)), A.settlementA, 'p1', 'city');
+    const { state } = applyOk(g, 'p1', { type: 'upgrade:capital', vertex: A.settlementA });
+    expect(state.structures[A.settlementA]?.kind).toBe('capital');
+    expect(state.players[0]?.hand).toEqual({ wood: 5, brick: 2, wool: 4, grain: 3, ore: 2 });
+    const second = withStructure(state, A.settlementB, 'p1', 'city');
+    expect(applyErr(second, 'p1', { type: 'upgrade:capital', vertex: A.settlementB })).toMatch(
+      /only have one capital/,
+    );
+  });
+
+  it('needs a city, an own building and the resources', () => {
+    const g = rich(makeSmallGame(2));
+    expect(applyErr(g, 'p1', { type: 'upgrade:capital', vertex: A.settlementA })).toMatch(
+      /Only a city/,
+    );
+    const city = withStructure(g, A.settlementA, 'p1', 'city');
+    expect(applyErr(city, 'p2', { type: 'upgrade:capital', vertex: A.settlementA })).toMatch(/Ann/);
+    expect(
+      applyErr(withHand(city, 'p1', {}), 'p1', { type: 'upgrade:capital', vertex: A.settlementA }),
+    ).toBe('You need 3 more brick and 3 more ore and 2 more grain and 1 more wool.');
   });
 });

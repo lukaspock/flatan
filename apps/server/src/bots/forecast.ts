@@ -3,7 +3,11 @@
 // and only from information a PlayerView holds (the caller says what it could not see).
 import {
   balance,
+  needsSiege,
+  structureDefense,
+  type Archetype,
   type BalanceConfig,
+  type StructureKind,
   type Terrain,
   type UnitCounts,
   type UnitType,
@@ -13,7 +17,7 @@ export interface ForecastInput {
   attackers: UnitCounts;
   defenders: UnitCounts;
   /** Structure being attacked (settlement/city/castle), if any. */
-  structure?: { kind: 'settlement' | 'city'; castle: boolean };
+  structure?: { kind: StructureKind; castle: boolean; archetype?: Archetype };
   /** Terrains of the hexes touching the defended vertex (unknown hexes: leave out). */
   terrains: readonly (Terrain | undefined)[];
   /** Attack comes from a ship onto land. */
@@ -68,11 +72,7 @@ export function forecast(input: ForecastInput): Forecast {
     terrainBonus = Math.max(terrainBonus, b);
   }
   const s = input.structure;
-  const structureDefence = s
-    ? s.castle
-      ? config.structures.castle.defense
-      : config.structures[s.kind].defense
-    : 0;
+  const structureDefence = s ? structureDefense(s, config) : 0;
 
   let attackPower = 0;
   for (const [type, n] of Object.entries(input.attackers) as Array<
@@ -97,6 +97,6 @@ export function forecast(input: ForecastInput): Forecast {
     attackPower,
     defensePower,
     winChance: winOdds(attackPower, defensePower),
-    castleHolds: s?.castle === true && !hasSiege,
+    castleHolds: s !== undefined && needsSiege(s, config) && !hasSiege,
   };
 }

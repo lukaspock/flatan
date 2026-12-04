@@ -8,6 +8,7 @@
 import { balance, type BalanceConfig } from '../config';
 import { bagAdd, bagGet, bagHas, bagSub, bagTotal } from '../bag';
 import { RESOURCES, type Bag, type GameState, type PlayerId } from '../types';
+import { portBankRatio } from '../structures';
 import { getPlayer, missingText, playerName, requireMainPhase, cloneState } from './guards';
 import type { OpenTradeOffer } from '../view';
 import { isBlockaded } from './ships/shipUtils';
@@ -22,10 +23,13 @@ export function bankRatio(
   playerId: PlayerId,
   config: BalanceConfig = balance,
 ): number {
-  const hasPort = Object.entries(state.structures).some(
-    ([v, s]) => s.owner === playerId && s.port && !isBlockaded(state, v),
-  );
-  return hasPort ? config.portRatio : config.bankRatio;
+  let best = config.bankRatio;
+  for (const [v, s] of Object.entries(state.structures)) {
+    if (s.owner === playerId && s.port && !isBlockaded(state, v)) {
+      best = Math.min(best, portBankRatio(s, config));
+    }
+  }
+  return best;
 }
 
 function bagText(bag: Bag): string {

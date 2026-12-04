@@ -1,5 +1,6 @@
 // Test helper: builds GameState values for fog tests (plain hand-made states and random ones).
 // Not used by production code.
+import { newStructure } from '../structures';
 import { PLAYER_COLOURS } from '../constants';
 import { edgeBetween, hexCorners, hexesWithin, neighbourVertices, hexId } from '../coords';
 import { nextInt, makeRng, pick, type Rng } from '../rng';
@@ -116,13 +117,13 @@ export function randomState(seed: number, fog = true): GameState {
     const settlements = 1 + nextInt(rng, 3);
     for (let i = 0; i < settlements; i++) {
       const v = free();
-      const city = nextInt(rng, 3) === 0;
-      state.structures[v] = {
-        owner: id,
-        kind: city ? 'city' : 'settlement',
-        port: nextInt(rng, 4) === 0,
-        castle: city && nextInt(rng, 3) === 0,
-      };
+      const level = nextInt(rng, 4);
+      const kind = (['settlement', 'village', 'city', 'capital'] as const)[level] ?? 'settlement';
+      const archetype =
+        kind === 'settlement'
+          ? undefined
+          : (['port', 'fortress', 'trade', 'gathering'] as const)[nextInt(rng, 4)];
+      state.structures[v] = newStructure(id, kind, archetype);
       if (i === 0) state.beacons[id] = v;
       const next = pick(rng, neighbourVertices(v));
       const edge = edgeBetween(v, next);

@@ -17,6 +17,7 @@ import type {
   UnitType,
 } from '../types';
 import { RESOURCES } from '../types';
+import { isCityOrAbove } from '../structures';
 import { isValidVertex } from './boardQueries';
 import { cloneState, getPlayer, missingText, playerName, requireMainPhase } from './guards';
 import { updateLargestArmy } from './units/army';
@@ -37,7 +38,7 @@ const ADVANCED: readonly LandUnit[] = ['cavalry', 'siege'];
 
 /** Land units a structure of this kind may recruit. */
 export function landRecruitable(kind: StructureKind): LandUnit[] {
-  return kind === 'city' ? [...BASIC, ...ADVANCED] : [...BASIC];
+  return isCityOrAbove(kind) ? [...BASIC, ...ADVANCED] : [...BASIC];
 }
 
 function scaled(cost: Bag, n: number): Bag {

@@ -118,7 +118,7 @@ export const useTutorial = create<TutorialStore>((set, get) => {
       session?.reportUi({ target: g.target, selection: g.selection });
     };
     stopUi = useGame.subscribe(reportUi);
-    useGame.setState({ selection: null, pending: null, drawer: null, sevenDismissedAt: null });
+    useGame.setState({ selection: null, pending: null, drawer: null });
     setTransport(async (command) => session?.send(command) ?? { ok: false, error: '' });
     useSession.getState().enterOffline(session.view);
     set({ ...INACTIVE, active: true });
@@ -133,7 +133,7 @@ export const useTutorial = create<TutorialStore>((set, get) => {
     stopSession = null;
     stopUi = null;
     setTransport(null);
-    useGame.setState({ selection: null, pending: null, drawer: null, sevenDismissedAt: null });
+    useGame.setState({ selection: null, pending: null, drawer: null });
     useSession.getState().leaveOffline();
     set(INACTIVE);
   };

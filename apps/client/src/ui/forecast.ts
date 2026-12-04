@@ -11,6 +11,8 @@ import {
   SHIP_UNITS,
   balance,
   hexesOfVertex,
+  needsSiege,
+  structureDefense as sharedStructureDefense,
   type BalanceConfig,
   type PlayerView,
   type UnitCounts,
@@ -93,7 +95,7 @@ export function terrainBonusAt(view: PlayerView, vertex: VertexId, config: Balan
 }
 
 export function structureDefense(s: Structure, config: BalanceConfig): number {
-  return s.castle ? config.structures.castle.defense : config.structures[s.kind].defense;
+  return sharedStructureDefense(s, config);
 }
 
 /** Exact P(a + d6 > b + d6) for two fair dice. */
@@ -172,7 +174,11 @@ export function forecastCombat(
     notes.push({ kind: 'structure', defense, castle: enemyStructure.castle });
   }
 
-  const castleHolds = !!enemyStructure?.castle && !bombard && !((attacker.units.siege ?? 0) > 0);
+  const castleHolds =
+    !!enemyStructure &&
+    needsSiege(enemyStructure, config) &&
+    !bombard &&
+    !((attacker.units.siege ?? 0) > 0);
 
   attackPower = round1(attackPower);
   defensePower = round1(defensePower);

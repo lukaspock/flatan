@@ -29,12 +29,17 @@ import {
   hexDistance,
   hexesOfEdge,
   hexesOfVertex,
+  isCityOrAbove,
   makeRng,
   nextFloat,
   neighbourVertices,
   parseHexId,
   verticesOfEdge,
   verticesOfHex,
+  STRUCTURE_KINDS,
+  supplyOfStructure,
+  type Archetype,
+  type StructureKind,
   type BalanceConfig,
   type Bag,
   type Command,
@@ -71,6 +76,7 @@ interface StyleSpec {
 }
 type Goal =
   | 'settlement'
+  | 'village'
   | 'city'
   | 'road'
   | 'port'
@@ -78,7 +84,7 @@ type Goal =
   | 'transport'
   | 'strike'
   | 'guard'
-  | 'castle'
+  | 'capital'
   | 'frigate';
 
 const STYLES: Record<BotStyle, StyleSpec> = {
@@ -86,13 +92,14 @@ const STYLES: Record<BotStyle, StyleSpec> = {
     goals: [
       'settlement',
       'port',
+      'village',
       'colony',
       'transport',
       'city',
       'strike',
       'road',
       'guard',
-      'castle',
+      'capital',
     ],
     transports: 1,
     strikeSupply: 4,
@@ -102,7 +109,17 @@ const STYLES: Record<BotStyle, StyleSpec> = {
     frigates: 0,
   },
   turtle: {
-    goals: ['settlement', 'colony', 'city', 'road', 'guard', 'port', 'castle', 'transport'],
+    goals: [
+      'settlement',
+      'colony',
+      'village',
+      'city',
+      'road',
+      'guard',
+      'port',
+      'capital',
+      'transport',
+    ],
     transports: 1,
     strikeSupply: 0,
     guards: 4,
@@ -111,7 +128,17 @@ const STYLES: Record<BotStyle, StyleSpec> = {
     frigates: 0,
   },
   army: {
-    goals: ['port', 'transport', 'strike', 'settlement', 'city', 'road', 'frigate', 'castle'],
+    goals: [
+      'port',
+      'transport',
+      'strike',
+      'settlement',
+      'village',
+      'city',
+      'road',
+      'frigate',
+      'capital',
+    ],
     transports: 2,
     strikeSupply: 8,
     guards: 0,
@@ -171,7 +198,8 @@ function supplyOfUnits(units: UnitCounts, config: BalanceConfig): number {
 
 interface KnownStructure {
   owner: PlayerId;
-  kind: 'settlement' | 'city';
+  kind: StructureKind;
+  archetype?: Archetype;
   port: boolean;
   castle: boolean;
   live: boolean;
@@ -247,14 +275,16 @@ class Scene {
       found = {
         owner: live.owner,
         kind: live.kind,
+        archetype: live.archetype,
         port: live.port,
         castle: live.castle,
         live: true,
       };
-    } else if (ghost && (ghost.kind === 'settlement' || ghost.kind === 'city')) {
+    } else if (ghost && (STRUCTURE_KINDS as readonly string[]).includes(ghost.kind)) {
       found = {
         owner: ghost.owner,
-        kind: ghost.kind,
+        kind: ghost.kind as StructureKind,
+        archetype: ghost.archetype,
         port: ghost.port === true,
         castle: ghost.castle === true,
         live: false,
@@ -297,7 +327,14 @@ class Scene {
       .filter(([, s]) => s.owner === this.me)
       .map(([v, s]) => [
         v,
-        { owner: s.owner, kind: s.kind, port: s.port, castle: s.castle, live: true },
+        {
+          owner: s.owner,
+          kind: s.kind,
+          archetype: s.archetype,
+          port: s.port,
+          castle: s.castle,
+          live: true,
+        },
       ]);
   }
   myStacks(): ViewStack[] {
@@ -546,7 +583,8 @@ class GreedyBot implements Bot {
         const st = view.structures[v];
         if (!st) continue;
         if (st.owner === scene.me) s -= 4;
-        else victims.set(st.owner, (victims.get(st.owner) ?? 0) + (st.kind === 'city' ? 2 : 1));
+        else
+          victims.set(st.owner, (victims.get(st.owner) ?? 0) + this.config.structures[st.kind].vp);
       }
       let best: PlayerId | undefined;
       let bestScore = 0;
@@ -684,9 +722,18 @@ class GreedyBot implements Bot {
         }
         return { cmds, cost: c.settlement, blocking: cmds.length > 0 };
       }
-      case 'city': {
+      case 'village': {
+        // Settlements that are no good for a port become gathering (or fortress for turtles).
+        const archetype: Archetype = this.spec.guards >= 4 ? 'fortress' : 'gathering';
         const cmds = mine
           .filter(([, s]) => s.kind === 'settlement')
+          .sort((a, b) => scene.pips(b[0]) - scene.pips(a[0]))
+          .map(([v]): Command => ({ type: 'upgrade:village', vertex: v, archetype }));
+        return { cmds, cost: c.village, blocking: false };
+      }
+      case 'city': {
+        const cmds = mine
+          .filter(([, s]) => s.kind === 'village')
           .sort((a, b) => scene.pips(b[0]) - scene.pips(a[0]))
           .map(([v]): Command => ({ type: 'upgrade:city', vertex: v }));
         return { cmds, cost: c.city, blocking: cmds.length > 0 };
@@ -700,22 +747,29 @@ class GreedyBot implements Bot {
       }
       case 'port': {
         const has = mine.some(([, s]) => s.port);
-        if (has) return { cmds: [], cost: c.port, blocking: false };
+        if (has) return { cmds: [], cost: c.village, blocking: false };
         const cmds = mine
-          .filter(([v]) => scene.landCount(v) < 3 && this.berthsOf(scene, v).length > 0)
+          .filter(
+            ([v, s]) =>
+              s.kind === 'settlement' &&
+              scene.landCount(v) < 3 &&
+              this.berthsOf(scene, v).length > 0,
+          )
           .sort((a, b) => scene.pips(b[0]) - scene.pips(a[0]))
-          .map(([v]): Command => ({ type: 'upgrade:port', vertex: v }));
-        return { cmds, cost: c.port, blocking: false };
+          .map(([v]): Command => ({ type: 'upgrade:village', vertex: v, archetype: 'port' }));
+        return { cmds, cost: c.village, blocking: false };
       }
-      case 'castle': {
+      case 'capital': {
         const vp = view.players.find((p) => p.id === scene.me)?.vp ?? 0;
         const late = vp >= view.settings.vpTarget - 4 || view.turn.n > view.players.length * 12;
         const cmds = late
           ? mine
-              .filter(([, s]) => s.kind === 'city' && !s.castle)
-              .map(([v]): Command => ({ type: 'upgrade:castle', vertex: v }))
+              .filter(([, s]) => s.kind === 'city')
+              .sort((a, b) => scene.pips(b[0]) - scene.pips(a[0]))
+              .slice(0, mine.some(([, s]) => s.kind === 'capital') ? 0 : 1)
+              .map(([v]): Command => ({ type: 'upgrade:capital', vertex: v }))
           : [];
-        return { cmds, cost: c.castle, blocking: false };
+        return { cmds, cost: c.capital, blocking: false };
       }
       case 'transport': {
         const have = stacks.reduce((n, s) => n + (s.units.transport ?? 0), 0);
@@ -744,7 +798,8 @@ class GreedyBot implements Bot {
         }
         const st = view.structures[port];
         const wantSiege =
-          st?.kind === 'city' &&
+          st !== undefined &&
+          isCityOrAbove(st.kind) &&
           this.knownTargets(scene).some((t) => t.s.castle) &&
           !stacks.some((s) => (s.units.siege ?? 0) > 0 || (s.cargo?.siege ?? 0) > 0);
         const unit: LandUnit = wantSiege ? 'siege' : 'archer';
@@ -776,8 +831,7 @@ class GreedyBot implements Bot {
   private supply(scene: Scene): { used: number; cap: number } {
     let cap = 0;
     for (const [, s] of scene.myStructures()) {
-      cap += this.config.structures[s.kind].supply ?? 0;
-      if (s.castle) cap += this.config.structures.castle.supplyBonus ?? 0;
+      cap += supplyOfStructure(s, this.config);
     }
     let used = 0;
     for (const st of scene.myStacks()) {
@@ -809,7 +863,8 @@ class GreedyBot implements Bot {
       .filter(([, s]) => s.owner === scene.me && s.port)
       .sort(
         (a, b) =>
-          (b[1].kind === 'city' ? 1 : 0) - (a[1].kind === 'city' ? 1 : 0) || (a[0] < b[0] ? -1 : 1),
+          (isCityOrAbove(b[1].kind) ? 1 : 0) - (isCityOrAbove(a[1].kind) ? 1 : 0) ||
+          (a[0] < b[0] ? -1 : 1),
       );
     return ports[0]?.[0];
   }
@@ -921,7 +976,9 @@ class GreedyBot implements Bot {
     const res = forecast({
       attackers: units,
       defenders: f.land?.units ?? {},
-      structure: f.structure ? { kind: f.structure.kind, castle: f.structure.castle } : undefined,
+      structure: f.structure
+        ? { kind: f.structure.kind, castle: f.structure.castle, archetype: f.structure.archetype }
+        : undefined,
       terrains: hexesOfVertex(target).map((h) => scene.terrain(h)),
       amphibious,
       unknownDefence: seen ? 0 : 1.5,
@@ -1130,7 +1187,7 @@ class GreedyBot implements Bot {
       for (const n of neighbourVertices(t.v)) {
         if (!reach.has(n) && n !== from) continue;
         const depth = n === from ? 0 : scene.pathTo(reach, n).length;
-        const score = p * (t.s.kind === 'city' ? 1.4 : 1) - depth * 0.04;
+        const score = p * (isCityOrAbove(t.s.kind) ? 1.4 : 1) - depth * 0.04;
         if (!best || score > best.score) best = { goal: n, score };
       }
     }

@@ -3,6 +3,16 @@
 import raw from '../../../config/balance.json';
 import type { Bag, DevCardKind, LandUnit, ShipUnit } from './types';
 
+/** Values that grow with the level of an archetype structure (not settlements). */
+export type PerLevel = { village: number; city: number; capital: number };
+interface StructureStats {
+  defense: number;
+  vision: number;
+  supply: number;
+  vp: number;
+  production: number;
+}
+
 export interface UnitStats {
   atk: number;
   def: number;
@@ -13,7 +23,7 @@ export interface UnitStats {
   cargoSupply?: number; // transport
 }
 
-export type CostKey = 'road' | 'settlement' | 'city' | 'port' | 'castle' | LandUnit | ShipUnit;
+export type CostKey = 'road' | 'settlement' | 'village' | 'city' | 'capital' | LandUnit | ShipUnit;
 
 export interface BalanceConfig {
   victoryPointsTarget: number;
@@ -25,10 +35,23 @@ export interface BalanceConfig {
   costs: Record<CostKey, Bag>;
   units: Record<LandUnit | ShipUnit, UnitStats>;
   structures: {
-    settlement: { defense: number; vision: number; supply: number; vp: number; production: number };
-    city: { defense: number; vision: number; supply: number; vp: number; production: number };
-    port: { visionBonus: number; fleetCap: number };
-    castle: { defense: number; vision: number; supplyBonus: number; vpBonus: number };
+    settlement: StructureStats;
+    village: StructureStats;
+    city: StructureStats;
+    capital: StructureStats;
+  };
+  archetypes: {
+    port: { visionBonus: number; fleetCap: PerLevel; capitalBankRatio: number };
+    /** `defense` replaces the structure's own defence; siege engines are needed from `siegeFrom`. */
+    fortress: {
+      defense: PerLevel;
+      supplyBonus: PerLevel;
+      visionBonus: number;
+      siegeFrom: 'village' | 'city' | 'capital';
+    };
+    /** protectedCards: cards the robber cannot touch. devCardDraw: cards drawn, best one is kept. */
+    trade: { protectedCards: PerLevel; devCardDraw: PerLevel };
+    gathering: { production: PerLevel };
   };
   combat: {
     loserLossRatio: number;
@@ -62,6 +85,8 @@ export interface BalanceConfig {
     cost: Bag;
     /** Cards of each kind in a fresh deck. scoutParty is left out when fog is off. */
     deck: Record<DevCardKind, number>;
+    /** Card kinds from most to least valuable (a Trade structure keeps the best card it draws). */
+    quality: DevCardKind[];
     /** Cards a player may play in one turn. */
     maxPlayPerTurn: number;
     /** Victory points of one victoryPoint card (counted secretly until the game ends). */

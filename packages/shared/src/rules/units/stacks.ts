@@ -2,6 +2,7 @@
 // Everything here is pure except the functions that say "draft" (they edit a state the caller
 // already cloned with cloneState).
 import { balance, type BalanceConfig } from '../../config';
+import { supplyOfStructure } from '../../structures';
 import {
   LAND_UNITS,
   RESOURCES,
@@ -149,9 +150,9 @@ export function stackSupply(
   return unitSupply(stack.units, config) + unitSupply(stack.cargo ?? {}, config);
 }
 
-/** What one structure adds to its owner's supply cap: settlement 3, city 5, castle +4. */
+/** What one structure adds to its owner's supply cap: settlement 3, village 4, city 5, capital 7, plus the Fortress bonus. */
 export function structureSupply(s: Structure, config: BalanceConfig = balance): number {
-  return config.structures[s.kind].supply + (s.castle ? config.structures.castle.supplyBonus : 0);
+  return supplyOfStructure(s, config);
 }
 
 export function supplyCap(

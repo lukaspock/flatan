@@ -1,6 +1,7 @@
 // Pure helpers that turn a PlayerView into the facts the UI needs. No React, no network.
 import { RES_EMOJI } from './emoji';
 import {
+  isCityOrAbove,
   LAND_UNITS,
   RESOURCES,
   SHIP_UNITS,
@@ -19,6 +20,7 @@ import {
   type Selection,
   type UnitType,
 } from '@catan/shared';
+import { upgradeRows } from './structures';
 import { t } from './text';
 
 export const playerById = (view: PlayerView, id: PlayerId): PublicPlayer | undefined =>
@@ -95,7 +97,22 @@ export function isRobberTarget(view: PlayerView, hexId: string): boolean {
 // ---------- action lists ----------
 
 /** What a menu entry means: which command it sends for a given target. */
-export type BuildKind = 'road' | 'settlement' | 'city' | 'port' | 'castle';
+export type BuildKind =
+  | 'road'
+  | 'settlement'
+  | 'villagePort'
+  | 'villageFortress'
+  | 'villageTrade'
+  | 'villageGathering'
+  | 'city'
+  | 'capital';
+
+const VILLAGE_KIND_ARCHETYPE = {
+  villagePort: 'port',
+  villageFortress: 'fortress',
+  villageTrade: 'trade',
+  villageGathering: 'gathering',
+} as const;
 
 export interface BuildItem {
   kind: BuildKind;
@@ -109,9 +126,12 @@ export const BUILD_ITEMS: BuildItem[] = [
   { kind: 'settlement', target: 'vertex', cost: balance.costs.settlement },
 ];
 export const UPGRADE_ITEMS: BuildItem[] = [
+  { kind: 'villagePort', target: 'vertex', cost: balance.costs.village },
+  { kind: 'villageFortress', target: 'vertex', cost: balance.costs.village },
+  { kind: 'villageTrade', target: 'vertex', cost: balance.costs.village },
+  { kind: 'villageGathering', target: 'vertex', cost: balance.costs.village },
   { kind: 'city', target: 'vertex', cost: balance.costs.city },
-  { kind: 'port', target: 'vertex', cost: balance.costs.port },
-  { kind: 'castle', target: 'vertex', cost: balance.costs.castle },
+  { kind: 'capital', target: 'vertex', cost: balance.costs.capital },
 ];
 
 export function buildCommand(kind: BuildKind, id: string): Command {
@@ -122,10 +142,10 @@ export function buildCommand(kind: BuildKind, id: string): Command {
       return { type: 'build:settlement', vertex: id };
     case 'city':
       return { type: 'upgrade:city', vertex: id };
-    case 'port':
-      return { type: 'upgrade:port', vertex: id };
-    case 'castle':
-      return { type: 'upgrade:castle', vertex: id };
+    case 'capital':
+      return { type: 'upgrade:capital', vertex: id };
+    default:
+      return { type: 'upgrade:village', vertex: id, archetype: VILLAGE_KIND_ARCHETYPE[kind] };
   }
 }
 
@@ -136,11 +156,11 @@ export function recruitableAt(view: PlayerView, vertex: string): { unit: UnitTyp
   const out: UnitType[] = [];
   for (const u of LAND_UNITS) {
     const needsCity = u === 'cavalry' || u === 'siege';
-    if (!needsCity || s.kind === 'city') out.push(u);
+    if (!needsCity || isCityOrAbove(s.kind)) out.push(u);
   }
   if (s.port) {
     for (const u of SHIP_UNITS) {
-      if (u !== 'galleon' || s.kind === 'city') out.push(u);
+      if (u !== 'galleon' || isCityOrAbove(s.kind)) out.push(u);
     }
   }
   return out.map((unit) => ({ unit, cost: balance.costs[unit] }));
@@ -208,25 +228,11 @@ export function fallbackActions(view: PlayerView, selection: Selection): LegalAc
         ...gate(balance.costs.settlement),
       });
     } else if (s.owner === view.me) {
-      if (s.kind === 'settlement') {
+      for (const row of upgradeRows(view, selection.id)) {
         out.push({
-          command: { type: 'upgrade:city', vertex: selection.id },
-          label: labelWithCost(t('menu.city'), balance.costs.city),
-          ...gate(balance.costs.city),
-        });
-      }
-      if (!s.port) {
-        out.push({
-          command: { type: 'upgrade:port', vertex: selection.id },
-          label: labelWithCost(t('menu.port'), balance.costs.port),
-          ...gate(balance.costs.port),
-        });
-      }
-      if (s.kind === 'city' && !s.castle) {
-        out.push({
-          command: { type: 'upgrade:castle', vertex: selection.id },
-          label: labelWithCost(t('menu.castle'), balance.costs.castle),
-          ...gate(balance.costs.castle),
+          command: row.command,
+          label: labelWithCost(t(`menu.${row.id}`), row.cost),
+          ...gate(row.cost),
         });
       }
       for (const { unit, cost } of recruitableAt(view, selection.id)) {

@@ -15,6 +15,7 @@ const costText = (cost: Bag) => describeBag(cost);
 
 function CostsTable() {
   const s = balance.structures;
+  const ar = balance.archetypes;
   const c = balance.costs;
   const rows: Array<[string, Bag, string]> = [
     [t('menu.road'), c.road, t('rules.fx.road')],
@@ -33,17 +34,52 @@ function CostsTable() {
       t('rules.fx.city', { vp: s.city.vp, supply: s.city.supply, vision: s.city.vision }),
     ],
     [
-      t('menu.port'),
-      c.port,
-      t('rules.fx.port', { ratio: balance.portRatio, fleet: s.port.fleetCap }),
+      t('menu.village'),
+      c.village,
+      t('rules.fx.village', {
+        vp: s.village.vp,
+        supply: s.village.supply,
+        vision: s.village.vision,
+      }),
     ],
     [
-      t('menu.castle'),
-      c.castle,
-      t('rules.fx.castle', {
-        def: s.castle.defense,
-        vp: s.castle.vpBonus,
-        supply: s.castle.supplyBonus,
+      t('menu.capital'),
+      c.capital,
+      t('rules.fx.capital', {
+        vp: s.capital.vp,
+        supply: s.capital.supply,
+        vision: s.capital.vision,
+      }),
+    ],
+    [
+      t('archetype.port'),
+      c.village,
+      t('rules.fx.port', {
+        ratio: balance.portRatio,
+        fleet: `${ar.port.fleetCap.village}/${ar.port.fleetCap.city}/${ar.port.fleetCap.capital}`,
+      }),
+    ],
+    [
+      t('archetype.fortress'),
+      c.village,
+      t('rules.fx.fortress', {
+        def: `${ar.fortress.defense.village}/${ar.fortress.defense.city}/${ar.fortress.defense.capital}`,
+        supply: `${ar.fortress.supplyBonus.village}/${ar.fortress.supplyBonus.city}/${ar.fortress.supplyBonus.capital}`,
+      }),
+    ],
+    [
+      t('archetype.trade'),
+      c.village,
+      t('rules.fx.trade', {
+        cards: `${ar.trade.protectedCards.village}/${ar.trade.protectedCards.city}/${ar.trade.protectedCards.capital}`,
+        draw: `${ar.trade.devCardDraw.village}/${ar.trade.devCardDraw.city}/${ar.trade.devCardDraw.capital}`,
+      }),
+    ],
+    [
+      t('archetype.gathering'),
+      c.village,
+      t('rules.fx.gathering', {
+        bonus: `+${ar.gathering.production.village}/+${ar.gathering.production.city}/+${ar.gathering.production.capital}`,
       }),
     ],
   ];

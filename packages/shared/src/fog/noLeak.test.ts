@@ -12,8 +12,13 @@ function oracleVisible(s: GameState, pid: PlayerId): Set<HexId> {
   const sources: Array<[string, number]> = [];
   for (const [v, st] of Object.entries(s.structures)) {
     if (st.owner !== pid) continue;
-    const base = st.castle ? balance.structures.castle.vision : balance.structures[st.kind].vision;
-    sources.push([v, base + (st.port ? balance.structures.port.visionBonus : 0)]);
+    const base = balance.structures[st.kind].vision;
+    sources.push([
+      v,
+      base +
+        (st.archetype === 'fortress' ? balance.archetypes.fortress.visionBonus : 0) +
+        (st.archetype === 'port' ? balance.archetypes.port.visionBonus : 0),
+    ]);
   }
   for (const stack of Object.values(s.stacks)) {
     if (stack.owner !== pid) continue;

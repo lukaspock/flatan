@@ -10,6 +10,7 @@
 // vertices passed through, otherwise terrain seen only on the way is not remembered.
 import { hexNeighbours, isVertexId, parseHexId } from '../coords';
 import type { Ghost, GameState, HexId, Knowledge, PlayerId, Stack, VertexId } from '../types';
+import { structureLevel } from '../structures';
 import { computeVisible, hexesSeenFrom, isLocationVisible, isVertexVisible } from './vision';
 
 /** Hexes of the player's home island plus the ring around it (so the coast and sea are known). */
@@ -80,10 +81,11 @@ export function refreshKnowledge(
       ghosts[vertex] = {
         owner: s.owner,
         kind: s.kind,
-        level: s.kind === 'city' ? 2 : 1,
+        level: structureLevel(s.kind),
         seenAtRev: rev,
         port: s.port,
         castle: s.castle,
+        ...(s.archetype ? { archetype: s.archetype } : {}),
       };
     }
     for (const stack of Object.values(state.stacks)) {

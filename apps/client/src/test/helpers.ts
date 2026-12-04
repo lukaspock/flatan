@@ -24,7 +24,6 @@ export function setup(view: PlayerView | null, reply: Ack = { ok: true }) {
     selection: null,
     pending: null,
     drawer: null,
-    sevenDismissedAt: null,
     inFlight: 0,
   });
   useSession.setState({ view, room: null, identity: null });

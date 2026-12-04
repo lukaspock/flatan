@@ -21,6 +21,7 @@
 //   active player p1, turn.n = 0, rev = 0, rngState = seed (default 1234).
 //   makeSetupGame gives the same map but a fresh game still in the setup phase.
 import { bagAdd } from '../bag';
+import { newStructure } from '../structures';
 import { balance } from '../config';
 import { DIRECTIONS, edgeId, hexId, hexesWithin, vertexId, type HexCoord } from '../coords';
 import { makeRng, rollDie } from '../rng';
@@ -28,6 +29,7 @@ import { createInitialState } from '../state';
 import type { Command } from '../protocol';
 import { applyCommand, type ApplyOptions } from '../rules';
 import {
+  type Archetype,
   type Bag,
   type EdgeId,
   type GameState,
@@ -247,15 +249,12 @@ export function withStructure(
   vertex: VertexId,
   owner: PlayerId,
   kind: StructureKind = 'settlement',
-  extra: { port?: boolean; castle?: boolean } = {},
+  extra: { port?: boolean; castle?: boolean; archetype?: Archetype } = {},
 ): GameState {
   const next = copy(state);
-  next.structures[vertex] = {
-    owner,
-    kind,
-    port: extra.port ?? false,
-    castle: extra.castle ?? false,
-  };
+  const archetype: Archetype | undefined =
+    extra.archetype ?? (extra.castle ? 'fortress' : extra.port ? 'port' : undefined);
+  next.structures[vertex] = newStructure(owner, kind, archetype);
   return next;
 }
 

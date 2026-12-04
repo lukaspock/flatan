@@ -3,7 +3,9 @@
 // (they edit a state the caller already cloned).
 import { balance, type BalanceConfig } from '../../config';
 import { edgeBetween, neighbourVertices } from '../../coords';
+import { structureFleetCap } from '../../structures';
 import type {
+  Structure,
   GameState,
   LandUnit,
   PlayerId,
@@ -72,13 +74,16 @@ function isShipUnit(t: string): t is ShipUnit {
   return ['scoutShip', 'tradeShip', 'transport', 'frigate', 'galleon'].includes(t);
 }
 
-/** Fleet cap: 3 ships per port (Plan 8.6). */
+/** Fleet cap: sum over the ports, more for a port city or capital. */
 export function fleetCap(
   state: GameState,
   owner: PlayerId,
   config: BalanceConfig = balance,
 ): number {
-  return portsOf(state, owner).length * config.structures.port.fleetCap;
+  return portsOf(state, owner).reduce(
+    (sum, v) => sum + structureFleetCap(state.structures[v] as Structure, config),
+    0,
+  );
 }
 
 /** The enemy warship stack sitting on one of the port's berth vertices, if any (Plan 8.8). */

@@ -192,17 +192,6 @@ export const STEPS: readonly Step[] = [
     }),
     params: () => ({ cost: describeBag(cost.settlement) }),
   },
-  {
-    id: 'city',
-    kind: 'do',
-    anchor: ['.structure-panel', '.actionbar'],
-    focus: ({ layout }) => layout.beacon,
-    prepare: (s) => topUp(s, cost.city),
-    expect: ({ layout }) => [{ command: { type: 'upgrade:city', vertex: layout.beacon } }],
-    hints: ({ layout }) => ({ vertices: [layout.beacon] }),
-    params: () => ({ cost: describeBag(cost.city) }),
-  },
-
   // 6. hand and trading
   {
     id: 'hand',
@@ -251,16 +240,29 @@ export const STEPS: readonly Step[] = [
     hints: ({ layout }) => ({ hexes: [layout.robberHex] }),
   },
 
-  // 8. port city, harbour trade, first ship
+  // 8. city (keeps the port), harbour trade, first ship
+  {
+    id: 'city',
+    kind: 'do',
+    anchor: ['.structure-panel', '.actionbar'],
+    focus: ({ layout }) => layout.beacon,
+    prepare: (s) => topUp(s, cost.village),
+    expect: ({ layout }) => [
+      { command: { type: 'upgrade:village', vertex: layout.beacon, archetype: 'port' } },
+    ],
+    hints: ({ layout }) => ({ vertices: [layout.beacon] }),
+    params: () => ({ cost: describeBag(cost.village) }),
+  },
+
   {
     id: 'port',
     kind: 'do',
     anchor: ['.structure-panel', '.actionbar'],
     focus: ({ layout }) => layout.beacon,
-    prepare: (s) => topUp(s, cost.port),
-    expect: ({ layout }) => [{ command: { type: 'upgrade:port', vertex: layout.beacon } }],
+    prepare: (s) => topUp(s, cost.city),
+    expect: ({ layout }) => [{ command: { type: 'upgrade:city', vertex: layout.beacon } }],
     hints: ({ layout }) => ({ vertices: [layout.beacon] }),
-    params: () => ({ cost: describeBag(cost.port) }),
+    params: () => ({ cost: describeBag(cost.city) }),
   },
   {
     id: 'harbor',
@@ -327,7 +329,7 @@ export const STEPS: readonly Step[] = [
     params: () => ({
       settlement: balance.structures.settlement.supply,
       city: balance.structures.city.supply,
-      fleet: balance.structures.port.fleetCap,
+      fleet: balance.archetypes.port.fleetCap.city,
     }),
   },
   {
@@ -528,7 +530,7 @@ export const STEPS: readonly Step[] = [
 
 function siegeParams() {
   return {
-    defense: balance.structures.castle.defense,
+    defense: balance.archetypes.fortress.defense.city,
     mult: balance.units.siege.structureMult ?? 4,
   };
 }

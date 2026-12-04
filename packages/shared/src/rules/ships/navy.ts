@@ -17,6 +17,7 @@ import {
   type VertexId,
 } from '../../types';
 import { neighbourVertices } from '../../coords';
+import { isCityOrAbove } from '../../structures';
 import { revealFrom } from '../../fog/knowledge';
 import { stackRadius } from '../../fog/vision';
 import { freeBerths, isValidVertex } from '../boardQueries';
@@ -65,8 +66,10 @@ export const recruitShip: ShipHooks['recruit'] = (state, playerId, cmd, ctx) => 
     return fail('You can only build ships at your own port.');
   }
   if (!structure.port)
-    return fail('Ships can only be built at a port. Upgrade this building to a port first.');
-  if (unit === 'galleon' && structure.kind !== 'city') {
+    return fail(
+      'Ships can only be built at a port. Only a village with the Port archetype has a shipyard.',
+    );
+  if (unit === 'galleon' && !isCityOrAbove(structure.kind)) {
     return fail('A galleon can only be built at a port that is also a city.');
   }
   if (isBlockaded(state, cmd.vertex)) {
@@ -76,7 +79,7 @@ export const recruitShip: ShipHooks['recruit'] = (state, playerId, cmd, ctx) => 
   const cap = fleetCap(state, playerId, ctx.config);
   if (fleet + count > cap) {
     return fail(
-      `Your fleet is full: ${fleet} of ${cap} ships (each port holds ${ctx.config.structures.port.fleetCap}).`,
+      `Your fleet is full: ${fleet} of ${cap} ships (a port village holds ${ctx.config.archetypes.port.fleetCap.village}, a port city ${ctx.config.archetypes.port.fleetCap.city}, a port capital ${ctx.config.archetypes.port.fleetCap.capital}).`,
     );
   }
   const berths = freeBerths(state, cmd.vertex, playerId);

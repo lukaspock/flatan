@@ -8,6 +8,7 @@
 //                       occupation, elimination. Shared by `attack` and by ambushes in move.ts.
 //   3. handlers         attack, pillage.
 import { balance, type BalanceConfig } from '../config';
+import { needsSiege, structureDefense } from '../structures';
 import {
   edgeBetween,
   edgesOfVertex,
@@ -26,6 +27,7 @@ import {
   type UnitCounts,
   type UnitType,
   type VertexId,
+  type Archetype,
 } from '../types';
 import { isLandEdge, isSeaEdge, isValidEdge, isValidVertex } from './boardQueries';
 import { cloneState, playerName, requireMainPhase } from './guards';
@@ -62,6 +64,7 @@ export interface CombatStructure {
   kind: StructureKind;
   castle: boolean;
   port?: boolean;
+  archetype?: Archetype;
 }
 
 /**
@@ -144,9 +147,9 @@ export function terrainBonusOf(
   return best;
 }
 
-/** Defence value of a structure: settlement 1, city 2, castle 6 (a port adds nothing). */
+/** Defence value of a structure: by level, replaced by the Fortress value for fortress archetypes. */
 export function structureDefenseOf(s: CombatStructure, config: BalanceConfig = balance): number {
-  return s.castle ? config.structures.castle.defense : config.structures[s.kind].defense;
+  return structureDefense(s, config);
 }
 
 function lossCount(total: number, share: number, config: BalanceConfig): number {
@@ -235,7 +238,12 @@ export function resolveCombat(
   const hasSiege = (attUnits.siege ?? 0) > 0;
   const bombard = mode === 'bombard';
   const castleProtected =
-    attackerWins && !bombard && mode === 'land' && structure?.castle === true && !hasSiege;
+    attackerWins &&
+    !bombard &&
+    mode === 'land' &&
+    structure !== undefined &&
+    needsSiege(structure, config) &&
+    !hasSiege;
   const structureCaptured = attackerWins && !bombard && structure !== undefined && !castleProtected;
   const defenderMustRetreat =
     attackerWins && !bombard && !castleProtected && unitTotal(d.remaining) > 0;
@@ -380,7 +388,7 @@ export function applyBattle(
   const verb = mode === 'bombard' ? 'bombarded' : 'attacked';
   const what = defStack
     ? `${defName}'s ${describeUnits(defenderUnitsBefore)}`
-    : `${defName}'s ${structure?.castle ? 'castle' : (structure?.kind ?? 'building')}`;
+    : `${defName}'s ${structure ? `${structure.castle ? 'fortress ' : ''}${structure.kind}` : 'building'}`;
   events.push({
     kind: mode === 'naval' ? 'naval-battle' : 'battle',
     text:
@@ -397,7 +405,7 @@ export function applyBattle(
     if (outcome.castleProtected) {
       events.push({
         kind: 'castle-holds',
-        text: `${defName}'s castle cannot be taken without a siege engine.`,
+        text: `${defName}'s fortress cannot be taken without a siege engine.`,
         actor: attacker.owner,
         at: [targetVertex],
       });
@@ -428,10 +436,15 @@ export function applyBattle(
     if (outcome.structureCaptured && structure) {
       const s = draft.structures[targetVertex];
       if (s) {
-        s.owner = attacker.owner; // keeps kind, port and castle
+        s.owner = attacker.owner; // keeps kind and archetype
+        // Only one capital per player: a second one falls back to a city.
+        const hasCapital = Object.entries(draft.structures).some(
+          ([v, o]) => v !== targetVertex && o.owner === attacker.owner && o.kind === 'capital',
+        );
+        if (s.kind === 'capital' && hasCapital) s.kind = 'city';
         events.push({
           kind: 'capture',
-          text: `${attName} captured ${defName}'s ${s.castle ? 'castle ' : ''}${s.kind}.`,
+          text: `${attName} captured ${defName}'s ${s.castle ? 'fortress ' : ''}${s.kind}.`,
           actor: attacker.owner,
           at: [targetVertex],
           public: true,

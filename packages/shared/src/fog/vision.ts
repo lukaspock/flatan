@@ -3,6 +3,7 @@
 // Radius is measured in hex rings from a source VERTEX: radius 1 = the (up to 3) hexes touching
 // the vertex, radius n = every hex within hex distance n-1 of one of those.
 import { balance, type BalanceConfig } from '../config';
+import { structureVision } from '../structures';
 import { hexesOfVertex, hexesWithin, parseHexId } from '../coords';
 import type { GameState, HexId, PlayerId, Stack, Structure, UnitType, VertexId } from '../types';
 
@@ -11,12 +12,9 @@ export interface VisionSource {
   radius: number;
 }
 
-/** Radius of a structure: settlement 2, city 3, castle 4 (from config), plus the port bonus. */
+/** Radius of a structure: from config by level, plus the fortress and port bonuses. */
 export function structureRadius(s: Structure, config: BalanceConfig = balance): number {
-  const base = s.castle
-    ? Math.max(config.structures[s.kind].vision, config.structures.castle.vision)
-    : config.structures[s.kind].vision;
-  return base + (s.port ? config.structures.port.visionBonus : 0);
+  return structureVision(s, config);
 }
 
 /** A stack sees as far as its best unit (scout 3, scout ship 4, others 2). Empty stack: 0. */

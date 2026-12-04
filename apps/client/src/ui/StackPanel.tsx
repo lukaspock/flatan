@@ -62,11 +62,7 @@ export function describeTarget(view: PlayerView, vertex: VertexId): string {
     );
   if (structure && structure.owner !== view.me) {
     parts.push(
-      structure.castle
-        ? t('stack.target.castle')
-        : structure.kind === 'city'
-          ? t('stack.target.city')
-          : t('stack.target.settlement'),
+      `${structure.castle ? `${t('stack.target.fortress')} ` : ''}${t(`stack.target.${structure.kind}`)}`,
     );
   }
   return t('stack.target.of', { name: owner, what: parts.join(' + ') });

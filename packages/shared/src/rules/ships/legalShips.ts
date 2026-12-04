@@ -6,7 +6,7 @@
 // Ship moves, naval attacks and bombardment use the generic 'stack' provider of legal.ts (the
 // commands are the same `move` / `attack`). Registered when rules/index.ts imports this file.
 import { edgeBetween, hexesOfEdge, hexesOfVertex, neighbourVertices } from '../../coords';
-import { SHIP_UNITS, type UnitCounts, type VertexId } from '../../types';
+import { SHIP_UNITS, STRUCTURE_KINDS, type UnitCounts, type VertexId } from '../../types';
 import type { PlayerView, ViewStack } from '../../view';
 import {
   missingText,
@@ -134,7 +134,7 @@ const colonizeProvider: LegalProvider = (ctx) => {
     neighbourVertices(ship.vertex).some(
       (n) =>
         view.structures[n] !== undefined ||
-        ['settlement', 'city'].includes(view.ghosts[n]?.kind ?? ''),
+        (STRUCTURE_KINDS as readonly string[]).includes(view.ghosts[n]?.kind ?? ''),
     );
   if (crowded) return [];
   return [

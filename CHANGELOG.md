@@ -2,6 +2,20 @@
 
 Milestones follow Plan.md section 15.
 
+## Structure ladder and archetypes
+
+- Settlement -> Village -> City -> Capital (one per player). Choosing a village fixes an archetype:
+  Port (shipyard, harbour trade, fleet cap by level; capital port trades 2:1), Fortress (defence
+  3/5/8, supply, siege engines needed from a city), Trade (protects 2/4/6 cards from the robber and
+  from the 7 discard; development cards draw 1/2/3 and keep the best) and Gathering (+1/+1/+2 per
+  producing hex). The old Port-city and Castle upgrades are gone; their values live in
+  `config/balance.json` under `archetypes`.
+- Commands: `upgrade:village` (with archetype), `upgrade:city` (village only), `upgrade:capital`.
+  A captured capital becomes a city when its new owner already has one.
+- Board art per level and archetype (`drawStructure` in `board/pieces.ts`); structure panel, build
+  menu, help table, tutorial and bots follow the ladder. Fog ghosts carry kind and archetype only
+  for structures that were actually seen.
+
 ## Interactive tutorial (client)
 
 - The passive 7 step overlay is replaced by an offline, hands-on tutorial of about 40 steps. It runs

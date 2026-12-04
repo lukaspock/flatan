@@ -28,7 +28,7 @@ export function extraVictoryPoints(
   return vp;
 }
 
-/** Public victory points of a player: settlement 1, city 2, castle +1, plus the extras hook. */
+/** Public victory points of a player: settlement 1, village 1, city 2, capital 3, plus the extras hook. */
 export function victoryPoints(
   state: GameState,
   playerId: PlayerId,
@@ -38,7 +38,6 @@ export function victoryPoints(
   for (const s of Object.values(state.structures)) {
     if (s.owner !== playerId) continue;
     vp += config.structures[s.kind].vp;
-    if (s.castle) vp += config.structures.castle.vpBonus;
   }
   return vp + extraVictoryPoints(state, playerId, config);
 }

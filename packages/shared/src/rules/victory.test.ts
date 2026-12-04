@@ -10,14 +10,16 @@ const [A, B] = smallGameLayout(2) as [
 ];
 
 describe('victoryPoints', () => {
-  it('counts settlement 1, city 2 and castle +1', () => {
+  it('counts settlement 1, village 1, city 2 and capital 3', () => {
     const g = makeSmallGame(2);
     expect(victoryPoints(g, 'p1')).toBe(2);
     const city = withStructure(g, A.settlementA, 'p1', 'city');
     expect(victoryPoints(city, 'p1')).toBe(3);
-    const castle = withStructure(g, A.settlementA, 'p1', 'city', { castle: true, port: true });
-    expect(victoryPoints(castle, 'p1')).toBe(4);
-    expect(victoryPoints(castle, 'p2')).toBe(2);
+    const village = withStructure(g, A.settlementA, 'p1', 'village', { archetype: 'trade' });
+    expect(victoryPoints(village, 'p1')).toBe(2);
+    const capital = withStructure(g, A.settlementA, 'p1', 'capital', { archetype: 'port' });
+    expect(victoryPoints(capital, 'p1')).toBe(4);
+    expect(victoryPoints(capital, 'p2')).toBe(2);
   });
 
   it('shows up in the player view', () => {
@@ -47,9 +49,9 @@ describe('checkGameEnd', () => {
   });
 
   it('prefers more structures when VP is equal', () => {
-    // p1: city + castle (3) + settlement (1) = 4 VP in 2 structures; p2: four settlements = 4 VP
+    // p1: capital (3) + settlement (1) = 4 VP in 2 structures; p2: four settlements = 4 VP
     let g = makeSmallGame(2, { settings: { vpTarget: 4 } });
-    g = withStructure(g, A.settlementA, 'p1', 'city', { castle: true });
+    g = withStructure(g, A.settlementA, 'p1', 'capital', { castle: true });
     g = withStructure(g, B.innerA, 'p2');
     g = withStructure(g, verticesOfHex(B.ring[2] as string)[0] as string, 'p2');
     expect(victoryPoints(g, 'p1')).toBe(4);

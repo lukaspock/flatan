@@ -40,11 +40,25 @@ export interface MapResult {
 
 // ---------- Pieces on the board ----------
 
-export type StructureKind = 'settlement' | 'city';
+/** Ladder: settlement -> village (choose an archetype) -> city -> capital (one per player). */
+export type StructureKind = 'settlement' | 'village' | 'city' | 'capital';
+export const STRUCTURE_KINDS: readonly StructureKind[] = [
+  'settlement',
+  'village',
+  'city',
+  'capital',
+];
+/** Specialisation chosen when a settlement becomes a village; it never changes afterwards. */
+export type Archetype = 'port' | 'fortress' | 'trade' | 'gathering';
+export const ARCHETYPES: readonly Archetype[] = ['port', 'fortress', 'trade', 'gathering'];
 export interface Structure {
   owner: PlayerId;
   kind: StructureKind;
+  /** Absent on settlements. */
+  archetype?: Archetype;
+  /** Mirror of archetype === 'port' (kept so ports can be found without a helper). */
   port: boolean;
+  /** Mirror of archetype === 'fortress'. */
   castle: boolean;
   garrisonHeal?: boolean;
 }
@@ -182,6 +196,7 @@ export interface Ghost {
   /** Extras of a structure ghost (fog agent). Absent for roads and stacks. */
   port?: boolean;
   castle?: boolean;
+  archetype?: Archetype;
 }
 
 export interface Knowledge {

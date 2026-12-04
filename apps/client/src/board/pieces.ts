@@ -3,7 +3,7 @@
 import { Container, Graphics, GraphicsContext, Text } from 'pixi.js';
 import type { Segment } from './geometry';
 import { TEXT_FONT, shade } from './palette';
-import type { UnitType } from '@catan/shared';
+import type { Archetype, StructureKind, UnitType } from '@catan/shared';
 import { GLYPH_SCALE, glyphDocument } from './unitArt';
 
 const OUTLINE = 0x1d1a16;
@@ -255,19 +255,84 @@ function drawHarbor(g: Graphics, colour: number): void {
   g.poly([15.2, 2.4, 15.2, 9.6, 12.4, 9.6]).fill({ color: 0xd9cfae, alpha: 0.7 });
 }
 
-/** Settlement / city / castle, optionally with a harbour. `y` pivot is the vertex. */
+const GOLD = 0xf2c14e;
+const GOLD_DARK = 0xb8892a;
+const STRAW = 0xe3c15c;
+
+/** Archetype emblem drawn next to / on a village, city or capital (small, readable at a glance). */
+function drawArchetype(g: Graphics, archetype: Archetype, scale: number, colour: number): void {
+  const x = 15;
+  const y = 3;
+  const k = scale;
+  if (archetype === 'trade') {
+    // market stall: striped awning on two posts, with a crate and a coin
+    g.rect(x - 6 * k, y - 1 * k, 1.4, 8 * k).fill(WOOD_DARK);
+    g.rect(x + 5 * k, y - 1 * k, 1.4, 8 * k).fill(WOOD_DARK);
+    for (let i = 0; i < 4; i++) {
+      g.poly([
+        x - 7 * k + i * 3.6 * k,
+        y - 2 * k,
+        x - 3.4 * k + i * 3.6 * k,
+        y - 2 * k,
+        x - 3.4 * k + i * 3.6 * k,
+        y + 2.4 * k,
+        x - 7 * k + i * 3.6 * k,
+        y + 2.4 * k,
+      ])
+        .fill(i % 2 === 0 ? colour : 0xf6efe0)
+        .stroke({ color: OUTLINE, width: 0.8 });
+    }
+    g.rect(x - 4 * k, y + 5 * k, 8 * k, 3.4 * k)
+      .fill(0x9a6a3a)
+      .stroke({ color: OUTLINE, width: 0.8 });
+    g.circle(x + 7 * k, y + 8 * k, 2.4 * k)
+      .fill(GOLD)
+      .stroke({ color: GOLD_DARK, width: 0.8 });
+  } else if (archetype === 'gathering') {
+    // sheaves and a haystack on a patch of field
+    g.ellipse(x, y + 7 * k, 9 * k, 3 * k).fill({ color: STRAW, alpha: 0.55 });
+    g.poly([x - 5 * k, y + 8 * k, x, y - 3 * k, x + 5 * k, y + 8 * k])
+      .fill(STRAW)
+      .stroke({ color: OUTLINE, width: 1 });
+    g.moveTo(x, y - 3 * k)
+      .lineTo(x, y + 8 * k)
+      .stroke({ color: GOLD_DARK, width: 0.7, alpha: 0.7 });
+    for (const dx of [-8, 8]) {
+      g.moveTo(x + dx * k, y + 8 * k)
+        .lineTo(x + dx * k, y + 1 * k)
+        .stroke({ color: GOLD_DARK, width: 1.2 });
+      g.ellipse(x + dx * k, y + 1 * k, 1.6 * k, 3 * k).fill(GOLD);
+    }
+  } else if (archetype === 'fortress') {
+    // stone wall piece with crenellations and a small tower
+    g.rect(x - 7 * k, y + 1 * k, 14 * k, 7 * k)
+      .fill(STONE)
+      .stroke({ color: OUTLINE, width: 1.1 });
+    for (let i = -1; i <= 1; i++)
+      g.rect(x + i * 5 * k - 1.6, y - 2 * k, 3.2, 3.4)
+        .fill(STONE_SHADE)
+        .stroke({ color: OUTLINE, width: 0.8 });
+    drawTower(g, x + 8 * k, y + 8 * k, 5 * k, 16 * k, colour);
+  }
+}
+
+/**
+ * One structure: settlement, village (house + cottage), city (hall and tower) or capital (city with
+ * a golden dome and a big banner), plus the archetype's mark. A fortress city or capital is drawn
+ * as a castle. `y` pivot is the vertex.
+ */
 export function drawStructure(
   g: Graphics,
-  kind: 'settlement' | 'city',
-  port: boolean,
-  castle: boolean,
+  kind: StructureKind,
+  archetype: Archetype | undefined,
   colour: number,
 ): void {
   // soft ground shadow, then a little patch of lighter ground to ground the building
   g.ellipse(2.5, 9, 19, 7).fill({ color: 0x000000, alpha: 0.14 });
   g.ellipse(2, 8, 15, 5.4).fill({ color: 0x000000, alpha: 0.2 });
-  if (port) drawHarbor(g, colour);
-  if (castle) {
+  if (archetype === 'port') drawHarbor(g, colour);
+  const big = kind === 'city' || kind === 'capital';
+  if (archetype === 'fortress' && big) {
     // stone curtain wall with courses, crenellations, gate and two towers
     g.rect(-17, -10, 34, 20).fill(STONE).stroke({ color: OUTLINE, width: 1.5 });
     g.rect(2, -9.2, 14.2, 18.4).fill({ color: STONE_SHADE, alpha: 0.7 });
@@ -283,9 +348,16 @@ export function drawStructure(
     drawTower(g, -17, 10, 9, 30, colour);
     drawTower(g, 17, 10, 9, 30, colour);
     pennant(g, 0, -14, 15, colour);
+    if (kind === 'capital') {
+      // golden crown on the keep and a second banner
+      g.poly([-6, -14, -6, -20, -3, -17, 0, -22, 3, -17, 6, -20, 6, -14])
+        .fill(GOLD)
+        .stroke({ color: GOLD_DARK, width: 1, join: 'round' });
+      pennant(g, 17, -20, 12, colour);
+    }
     return;
   }
-  if (kind === 'city') {
+  if (big) {
     // great hall with two windows, a chimney house and a tower
     g.rect(-9, -2, 21, 11).fill(WALL).stroke({ color: OUTLINE, width: 1.4 });
     g.rect(5, -1.2, 6.6, 9.4).fill({ color: WALL_SHADE, alpha: 0.8 });
@@ -295,9 +367,28 @@ export function drawStructure(
     window(g, 0.8, 3, 3.4, 3.8);
     window(g, 7.4, 3, 3.4, 3.8);
     g.roundRect(-3.4, 5.2, 3.6, 3.8, 1.4).fill(0x7a5230).stroke({ color: WOOD_DARK, width: 0.6 });
-  } else {
-    drawHouse(g, 0, 1, 15, 11, colour);
+    if (kind === 'capital') {
+      // golden dome with a banner above the hall
+      g.moveTo(-5, -9)
+        .quadraticCurveTo(1.5, -22, 8, -9)
+        .closePath()
+        .fill(GOLD)
+        .stroke({ color: GOLD_DARK, width: 1.2 });
+      g.rect(-5.6, -10, 14, 2).fill(GOLD_DARK);
+      pennant(g, 1.5, -19, 13, colour);
+    }
+    if (archetype) drawArchetype(g, archetype, 0.8, colour);
+    return;
   }
+  if (kind === 'village') {
+    drawHouse(g, -7, 1, 14, 10, colour);
+    // a second, smaller cottage makes it read as a village
+    g.rect(2.5, 1.5, 9, 7.5).fill(WALL).stroke({ color: OUTLINE, width: 1.1 });
+    roof(g, 7, 1.5, 6.6, 6, colour);
+    if (archetype) drawArchetype(g, archetype, 0.7, colour);
+    return;
+  }
+  drawHouse(g, 0, 1, 15, 11, colour);
 }
 
 /** Small round badge (shape marker) drawn on a structure to tell players apart without colour. */

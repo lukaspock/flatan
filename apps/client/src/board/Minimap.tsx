@@ -62,7 +62,7 @@ export function Minimap({ view, renderer }: { view: PlayerView; renderer: BoardR
       ctx.stroke();
     };
     for (const [v, s] of Object.entries(view.structures))
-      dot(v, s.owner, s.kind === 'city' ? 3 : 2.2);
+      dot(v, s.owner, s.kind === 'capital' ? 3.8 : s.kind === 'city' ? 3 : 2.2);
     for (const s of Object.values(view.stacks)) dot(s.vertex, s.owner, 1.6);
   }, [renderer, view]);
 

@@ -51,7 +51,6 @@ interface GameUiState {
   pending: Pending;
   drawer: Drawer;
   /** Turn number for which the "seven rolled" dialog was dismissed. */
-  sevenDismissedAt: number | null;
   /** Number of commands waiting for an answer (used to disable buttons against double clicks). */
   inFlight: number;
   /** What a click does while one of my stacks is selected (keyboard M / A). null = anything legal. */
@@ -67,7 +66,6 @@ interface GameUiState {
   select: (selection: Selection) => void;
   setPending: (pending: Pending) => void;
   setDrawer: (drawer: Drawer) => void;
-  dismissSeven: (turn: number) => void;
   setMode: (mode: StackMode) => void;
   setTarget: (target: VertexId | null) => void;
   setMoveUnits: (units: UnitCounts | null) => void;
@@ -96,7 +94,6 @@ export const useGame = create<GameUiState>((set, get) => ({
   selection: null,
   pending: null,
   drawer: null,
-  sevenDismissedAt: null,
   inFlight: 0,
   mode: null,
   target: null,
@@ -145,7 +142,6 @@ export const useGame = create<GameUiState>((set, get) => ({
   setHover: (hover) => set({ hover }),
   setPending: (pending) => set({ pending, selection: pending ? null : get().selection }),
   setDrawer: (drawer) => set({ drawer }),
-  dismissSeven: (turn) => set({ sevenDismissedAt: turn }),
   /** Esc: step back one level (mode / target first), then drop everything. */
   cancel: () => {
     const { mode, target } = get();
