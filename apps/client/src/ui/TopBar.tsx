@@ -4,6 +4,7 @@ import { activePlayerOf, isMyTurn, meOf } from './derive';
 import { formatClock, useCountdown } from './hooks';
 import { HelpButtons } from './Help';
 import { LangSwitch } from './LangSwitch';
+import { LeaveGame } from './LeaveGame';
 import { Marker } from './Marker';
 import { t } from './text';
 
@@ -66,6 +67,7 @@ export function TopBar() {
       <div className="topbar-tools">
         <LangSwitch />
         <HelpButtons />
+        <LeaveGame />
       </div>
     </header>
   );

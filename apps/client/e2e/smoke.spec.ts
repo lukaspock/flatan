@@ -111,7 +111,12 @@ test('two players: lobby, setup, roll, build, end turn, reload and reconnect', a
   await expect(b.locator('.players')).toContainText('Alice');
   await expect(a.locator('.players')).toContainText('Bob');
 
-  await a.getByRole('button', { name: 'Start game' }).click();
+  // A "Bob joined." toast can sit over the button for a moment and swallow the click: retry.
+  await expect(async () => {
+    const start = a.getByRole('button', { name: 'Start game' });
+    if (await start.isVisible()) await start.click();
+    await expect(b.getByTestId('turn-owner')).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   for (const p of [a, b]) {
     await expect(p.getByTestId('turn-owner')).toBeVisible();
     await expect(p.getByTestId('turn-owner')).toContainText(/Place a settlement/);
@@ -222,6 +227,17 @@ test('two players: lobby, setup, roll, build, end turn, reload and reconnect', a
   // ...and can keep playing: roll works after the reconnect.
   await waiting.page.getByRole('button', { name: /Roll dice/ }).click();
   await expect(waiting.page.getByTestId('dice')).not.toContainText('not rolled');
+
+  // ---- the other player leaves the running game: back at the start page, the rest wins ----
+  // (A rolled 7 shows an info dialog on both screens; it would cover the button.)
+  for (const p of [active.page, waiting.page]) {
+    const ok = p.getByRole('button', { name: 'Understood' });
+    if (await ok.isVisible().catch(() => false)) await ok.click();
+  }
+  await active.page.getByRole('button', { name: 'Leave', exact: true }).click();
+  await active.page.getByRole('button', { name: 'Leave game' }).click();
+  await expect(active.page.locator('.lobby')).toBeVisible();
+  await expect(waiting.page.getByText('You win!')).toBeVisible();
 
   expect(errors).toEqual([]);
   await ctxA.close();

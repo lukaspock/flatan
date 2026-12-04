@@ -1252,3 +1252,24 @@ button:disabled {
 .rules-keys dd {
   margin: 0;
 }
+
+/* ---- leave game ---- */
+.leave-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  font-weight: 600;
+  color: var(--danger);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+}
+.leave-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-color: var(--danger);
+}
+@media (max-width: 720px) {
+  .leave-label {
+    display: none;
+  }
+}

@@ -16,7 +16,7 @@ export function Scoreboard() {
           return (
             <li
               key={p.id}
-              className={`score-row ${active ? 'active' : ''} ${p.connected ? '' : 'offline'}`}
+              className={`score-row ${active ? 'active' : ''} ${p.connected && !p.eliminated ? '' : 'offline'}`}
               aria-current={active ? 'true' : undefined}
             >
               <Marker colour={p.colour} name={p.name} />
@@ -29,6 +29,7 @@ export function Scoreboard() {
                 )}
                 {!p.connected && <span className="tag">{t('score.offline')}</span>}
                 {p.idle && <span className="tag tag-warn">{t('score.idle')}</span>}
+                {p.eliminated && <span className="tag">{t('score.out')}</span>}
               </span>
               <span className="score-stats">
                 <strong>{t('score.vp', { vp: p.vp })}</strong>

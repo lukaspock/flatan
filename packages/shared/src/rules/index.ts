@@ -11,6 +11,7 @@ import { handlers as combat } from './combat';
 import { handlers as move } from './move';
 import { handlers as production } from './production';
 import { handlers as recruit } from './recruit';
+import { handlers as resign } from './resign';
 import { handlers as robber } from './robber';
 import { handlers as routes } from './routes';
 import { handlers as setup } from './setup';
@@ -42,6 +43,7 @@ const MODULES: Record<string, HandlerMap> = {
   combat,
   ships,
   routes,
+  resign,
 };
 
 /** Merge handler maps; two modules claiming the same command is a programming error. */

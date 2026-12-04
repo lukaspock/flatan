@@ -29,6 +29,8 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1400, height: 900 },
+        // The landing scene is animated; software WebGL (swiftshader) has no spare CPU for it.
+        reducedMotion: 'reduce',
         // Software WebGL so the PixiJS board also renders on machines/CI without a GPU.
         launchOptions: {
           args: [

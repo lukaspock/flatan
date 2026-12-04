@@ -60,6 +60,7 @@ const setupPlace = z.object({
 // Turn flow
 const turnRoll = z.object({ type: z.literal('turn:roll') });
 const turnEnd = z.object({ type: z.literal('turn:end') });
+const gameResign = z.object({ type: z.literal('game:resign') });
 const chat = z.object({ type: z.literal('chat'), text: z.string().min(1).max(MAX_CHAT_LENGTH) });
 
 // Robber
@@ -127,6 +128,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   setupPlace,
   turnRoll,
   turnEnd,
+  gameResign,
   chat,
   robberMove,
   buildRoad,
