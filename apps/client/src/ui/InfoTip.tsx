@@ -1,6 +1,7 @@
 // Small (i) button: hover or focus shows the text, click pins it open (click again, Esc or a click
 // elsewhere closes it). The bubble is position: fixed so scrolling side panels never clip it.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { TipBubble } from './TipBubble';
 import { t } from './text';
 
 const WIDTH = 248;
@@ -70,14 +71,9 @@ export function InfoTip({
         i
       </button>
       {open && pos && (
-        <span
-          role="tooltip"
-          id={id}
-          className={`info-pop ${pinned ? 'is-pinned' : ''}`}
-          style={{ ...pos, width: WIDTH }}
-        >
+        <TipBubble id={id} className={pinned ? 'is-pinned' : ''} style={{ ...pos, width: WIDTH }}>
           {children ?? text}
-        </span>
+        </TipBubble>
       )}
     </span>
   );

@@ -2,6 +2,8 @@
 // Same bubble as InfoTip (position: fixed, so scrolling side panels never clip it).
 import { useId, useRef, useState, type ReactNode } from 'react';
 
+import { TipBubble } from './TipBubble';
+
 const WIDTH = 248;
 
 export function HoverTip({ text, children }: { text: string; children: ReactNode }) {
@@ -35,9 +37,9 @@ export function HoverTip({ text, children }: { text: string; children: ReactNode
     >
       {children}
       {pos && (
-        <span role="tooltip" id={id} className="info-pop" style={{ ...pos, width: WIDTH }}>
+        <TipBubble id={id} style={{ ...pos, width: WIDTH }}>
           {text}
-        </span>
+        </TipBubble>
       )}
     </div>
   );

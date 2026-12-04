@@ -1,6 +1,7 @@
 // Modal shell shared by the help windows and the tutorial dialogs: focus moves into the dialog,
 // Tab stays inside, Esc closes it and focus returns to whatever opened it.
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useLeaveGhost } from './useLeaveGhost';
 
 export function Dialog({
   titleId,
@@ -16,6 +17,7 @@ export function Dialog({
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     (
@@ -49,8 +51,9 @@ export function Dialog({
       opener?.focus?.();
     };
   }, [onClose]);
+  useLeaveGhost(backdrop);
   return (
-    <div className="modal-backdrop">
+    <div ref={backdrop} className="modal-backdrop">
       <div
         ref={box}
         className={`modal help-modal${wide ? ' help-wide' : ''}${className ? ` ${className}` : ''}`}

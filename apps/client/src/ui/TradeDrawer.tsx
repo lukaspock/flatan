@@ -15,6 +15,7 @@ import {
 } from './derive';
 import { Marker } from './Marker';
 import { t } from './text';
+import { leaveGhostRef } from './useLeaveGhost';
 
 const clean = (bag: Bag): Bag =>
   Object.fromEntries(RESOURCES.filter((r) => (bag[r] ?? 0) > 0).map((r) => [r, bag[r]]));
@@ -72,7 +73,7 @@ export function OfferBanner() {
   if (!view || !o || drawer === 'trade') return null;
   if (o.to && o.from !== view.me && !o.to.includes(view.me)) return null; // not for me
   return (
-    <div className="offer-banner">
+    <div className="offer-banner" ref={leaveGhostRef}>
       <OfferCard offer={o} compact />
     </div>
   );
@@ -266,7 +267,7 @@ export function TradeDrawer() {
   const { drawer, setDrawer } = useGame();
   if (!view || drawer !== 'trade') return null;
   return (
-    <aside className="drawer" role="dialog" aria-label={t('trade.title')}>
+    <aside ref={leaveGhostRef} className="drawer" role="dialog" aria-label={t('trade.title')}>
       <div className="drawer-head">
         <h2>{t('trade.title')}</h2>
         <button onClick={() => setDrawer(null)}>{t('ui.close')}</button>

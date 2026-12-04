@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from '../store/session';
 import { combatOutcome, isCombatToast, type CombatOutcome } from './combat';
 import { t } from './text';
+import { leaveGhostRef } from './useLeaveGhost';
 import { translateServerText as tr } from '../i18n.serverText';
 
 interface Item {
@@ -46,6 +47,7 @@ export function CombatToasts() {
       {items.map((item) => (
         <button
           key={item.id}
+          ref={leaveGhostRef}
           className={`combat-toast combat-${item.outcome}`}
           title={t('ui.close')}
           onClick={() => setItems((cur) => cur.filter((x) => x.id !== item.id))}

@@ -1,12 +1,16 @@
 // The build menu next to the cursor: click a spot on the board and its actions pop up right there
 // (to the right of where you clicked), so you never have to travel to the action bar on the right.
 // It shows the same legal actions as the action bar; Esc or a click on empty ground closes it.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { balance, RESOURCES, type LegalAction } from '@catan/shared';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { leaveGhostRef } from './useLeaveGhost';
 import type { Selection } from '@catan/shared';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
-import { ActionButton } from './ActionBar';
+import { translateServerText as tr } from '../i18n.serverText';
 import { actionsFor, isRobberPhase } from './derive';
+import { RES_EMOJI } from './emoji';
+import { t } from './text';
 
 export interface Anchor {
   x: number;
@@ -21,7 +25,11 @@ export function BoardPopup({ anchor }: { anchor: Anchor | null }) {
   const selection = useGame((s) => s.selection);
   const pending = useGame((s) => s.pending);
   const inFlight = useGame((s) => s.inFlight);
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const setBox = useCallback((node: HTMLDivElement | null) => {
+    ref.current = node;
+    return leaveGhostRef(node);
+  }, []);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   const shown = popupActions(view, selection, pending !== null);
@@ -44,7 +52,7 @@ export function BoardPopup({ anchor }: { anchor: Anchor | null }) {
   if (!view || !anchor || shown.length === 0) return null;
   return (
     <div
-      ref={ref}
+      ref={setBox}
       className="board-popup"
       role="menu"
       style={{
@@ -55,12 +63,7 @@ export function BoardPopup({ anchor }: { anchor: Anchor | null }) {
       onPointerDown={(e) => e.stopPropagation()}
     >
       {shown.map((a, i) => (
-        <ActionButton
-          key={`${a.command.type}-${i}`}
-          action={a}
-          busy={inFlight > 0}
-          onDone={() => useGame.getState().select(null)}
-        />
+        <PopupButton key={`${a.command.type}-${i}`} action={a} busy={inFlight > 0} />
       ))}
     </div>
   );
@@ -77,4 +80,44 @@ function popupActions(
   if (isRobberPhase(view)) return [];
   // recruiting has its own panel with unit stats: keep it out of the little popup
   return actionsFor(view, selection).filter((a) => a.command.type !== 'recruit');
+}
+
+const COST_KEY = {
+  'build:road': 'road',
+  'build:settlement': 'settlement',
+  'upgrade:city': 'city',
+  'upgrade:port': 'port',
+  'upgrade:castle': 'castle',
+} as const;
+
+/** A compact button: what it builds, with the materials it costs small next to it (no numbers). */
+function PopupButton({ action, busy }: { action: LegalAction; busy: boolean }) {
+  const send = useGame((s) => s.send);
+  const key = COST_KEY[action.command.type as keyof typeof COST_KEY];
+  const cost = key ? balance.costs[key] : undefined;
+  const mats = cost ? RESOURCES.filter((r) => (cost[r] ?? 0) > 0) : [];
+  const text = tr(action.label);
+  return (
+    <button
+      className="popup-btn"
+      role="menuitem"
+      disabled={!action.enabled || busy}
+      aria-label={text}
+      title={action.enabled ? text : `${text}: ${action.reason ? tr(action.reason) : ''}`}
+      onClick={() =>
+        void send(action.command).then((ack) => {
+          if (ack.ok) useGame.getState().select(null);
+        })
+      }
+    >
+      <span className="popup-name">{key ? t(`menu.${key}`) : text}</span>
+      {mats.length > 0 && (
+        <span className="popup-mats" aria-hidden>
+          {mats.map((r) => (
+            <span key={r}>{RES_EMOJI[r]}</span>
+          ))}
+        </span>
+      )}
+    </button>
+  );
 }

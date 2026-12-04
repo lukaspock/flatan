@@ -7,6 +7,7 @@ import { useSession } from '../store/session';
 import { useTutorial } from '../tutorial/store';
 import { canRoll } from './derive';
 import { t } from './text';
+import { leaveGhostRef } from './useLeaveGhost';
 
 export const AUTO_ROLL_SECONDS = 5;
 const SHOW_MS = 3100;
@@ -41,7 +42,7 @@ export function DiceStage() {
 
   if (rollable) {
     return (
-      <div className="dice-stage" role="group" aria-label={t('act.roll')}>
+      <div ref={leaveGhostRef} className="dice-stage" role="group" aria-label={t('act.roll')}>
         <div className="dice-big dice-idle" aria-hidden>
           <span>{PIPS[5]}</span>
           <span>{PIPS[2]}</span>

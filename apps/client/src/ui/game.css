@@ -1394,30 +1394,51 @@ button:disabled {
   z-index: 6;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  min-width: 9.5rem;
-  padding: 0.4rem;
+  gap: 0.2rem;
+  padding: 0.25rem;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: #fffaf0;
   box-shadow:
-    0 6px 18px rgba(40, 28, 10, 0.35),
-    0 1px 3px rgba(40, 28, 10, 0.3);
-  animation: popup-in 0.12s ease-out;
+    0 6px 18px rgba(40, 28, 10, 0.3),
+    0 1px 3px rgba(40, 28, 10, 0.25);
+  transform-origin: left center;
+  animation: popup-in 0.2s cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
-.board-popup button {
-  justify-content: flex-start;
-  text-align: left;
+.board-popup .popup-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.2;
   white-space: nowrap;
+  border-radius: 9px;
+  animation: popup-item 0.22s ease-out both;
+}
+.board-popup .popup-btn:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.board-popup .popup-btn:nth-child(3) {
+  animation-delay: 0.08s;
 }
 @keyframes popup-in {
   from {
     opacity: 0;
-    transform: translateX(-4px) scale(0.97);
+    transform: translateX(-8px) scale(0.85);
+  }
+}
+@keyframes popup-item {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .board-popup {
+  .board-popup,
+  .board-popup .popup-btn {
     animation: none;
   }
 }
@@ -1601,4 +1622,128 @@ button:disabled {
 .tip-line {
   display: block;
   margin-bottom: 0.35rem;
+}
+
+.board-popup .popup-mats {
+  display: inline-flex;
+  gap: 0.05rem;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+/* ---- smooth enter + leave for everything that pops up ----
+   (leaving: useLeaveGhost keeps a copy of the removed element and adds .is-leaving) */
+@keyframes fx-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fx-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fx-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+}
+@keyframes fx-modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@keyframes fx-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes fx-drawer-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes fx-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes fx-drop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes fx-popup-out {
+  to {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.9);
+  }
+}
+.modal-backdrop {
+  animation: fx-fade-in 0.2s ease-out both;
+}
+.modal {
+  animation: fx-modal-in 0.26s cubic-bezier(0.22, 1.1, 0.36, 1) both;
+}
+.modal-backdrop.is-leaving {
+  animation: fx-fade-out 0.2s ease-in forwards;
+  pointer-events: none;
+}
+.modal-backdrop.is-leaving .modal {
+  animation: fx-modal-out 0.2s ease-in forwards;
+}
+.drawer {
+  animation: fx-drawer-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.drawer.is-leaving {
+  animation: fx-drawer-out 0.22s ease-in forwards;
+  pointer-events: none;
+}
+.offer-banner {
+  animation: fx-drop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.offer-banner.is-leaving {
+  animation: fx-drop-out 0.2s ease-in forwards;
+  pointer-events: none;
+}
+.toast,
+.combat-toast {
+  animation: fx-drop-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.toast.is-leaving,
+.combat-toast.is-leaving {
+  animation: fx-drop-out 0.22s ease-in forwards;
+  pointer-events: none;
+}
+.board-popup.is-leaving {
+  animation: fx-popup-out 0.16s ease-in forwards;
+  pointer-events: none;
+}
+.board-popup.is-leaving .popup-btn {
+  animation: none;
+}
+.info-pop {
+  animation: fx-fade-in 0.14s ease-out both;
+}
+.info-pop.is-leaving {
+  animation: fx-fade-out 0.14s ease-in forwards;
+}
+.dice-stage:not(.dice-result).is-leaving {
+  animation: fx-fade-out 0.2s ease-in forwards;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal,
+  .drawer,
+  .offer-banner,
+  .toast,
+  .combat-toast,
+  .info-pop {
+    animation: none;
+  }
 }

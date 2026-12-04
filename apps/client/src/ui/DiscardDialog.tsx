@@ -1,12 +1,14 @@
-// Shown to everybody when a 7 is rolled. A player over the card limit chooses which cards go
-// (robber:discard); everybody else gets a short note and sees who still has to choose.
+// A player over the card limit chooses which cards go after a 7 (robber:discard). Everybody else
+// gets no dialog; being robbed shows up as a small toast.
 import { RESOURCES, balance, bagTotal, type Bag, type Res } from '@catan/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
-import { handSize, resName } from './derive';
+import { toastInfo } from '../store/toasts';
+import { resName } from './derive';
 import { RES_EMOJI } from './emoji';
 import { t } from './text';
+import { Backdrop } from './Backdrop';
 
 function DiscardPicker({ owed }: { owed: number }) {
   const view = useSession((s) => s.view);
@@ -22,7 +24,7 @@ function DiscardPicker({ owed }: { owed: number }) {
   };
 
   return (
-    <div className="modal-backdrop">
+    <Backdrop>
       <div
         className="modal discard-modal"
         role="dialog"
@@ -74,35 +76,29 @@ function DiscardPicker({ owed }: { owed: number }) {
           {t('discard.confirm')}
         </button>
       </div>
-    </div>
+    </Backdrop>
   );
 }
 
 export function DiscardDialog() {
   const view = useSession((s) => s.view);
-  const dismissedAt = useGame((s) => s.sevenDismissedAt);
-  const dismiss = useGame((s) => s.dismissSeven);
+  const lastSeen = useRef<number | null>(null);
+
+  // Being robbed is the only other thing that concerns you after a 7: announce it with a small
+  // toast (the log entry "stolen" is only written for the victim).
+  useEffect(() => {
+    if (!view) return;
+    const newest = view.log.reduce((m, e) => Math.max(m, e.id), 0);
+    const seen = lastSeen.current;
+    lastSeen.current = newest;
+    if (seen === null) return;
+    for (const e of view.log) {
+      if (e.id > seen && e.kind === 'stolen' && e.actor === view.me) toastInfo(e.text);
+    }
+  }, [view]);
+
   if (!view || view.winner) return null;
+  // Only a player over the card limit gets a dialog; for everybody else the 7 needs no popup.
   const owed = view.pendingDiscards?.[view.me];
-  if (owed) return <DiscardPicker owed={owed} />;
-
-  const sevenPending = view.turn.phase === 'robber' && view.turn.lastRoll?.total === 7;
-  if (!sevenPending || dismissedAt === view.turn.n) return null;
-  const waiting = Object.keys(view.pendingDiscards ?? {})
-    .map((id) => view.players.find((p) => p.id === id)?.name ?? '?')
-    .join(', ');
-
-  return (
-    <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="discard-title">
-        <h2 id="discard-title">{t('discard.title')}</h2>
-        <p>{t('discard.body', { limit: balance.discardThreshold })}</p>
-        <p>{t('discard.mine', { n: handSize(view) })}</p>
-        {waiting && <p className="warn">{t('discard.waiting', { names: waiting })}</p>}
-        <button className="primary" onClick={() => dismiss(view.turn.n)} autoFocus>
-          {t('discard.ok')}
-        </button>
-      </div>
-    </div>
-  );
+  return owed ? <DiscardPicker owed={owed} /> : null;
 }

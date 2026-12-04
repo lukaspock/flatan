@@ -3,6 +3,7 @@ import { leaveRoom } from '../net/socket';
 import { useSession } from '../store/session';
 import { Marker } from './Marker';
 import { t } from './text';
+import { Backdrop } from './Backdrop';
 
 export function GameOver() {
   const view = useSession((s) => s.view);
@@ -12,7 +13,7 @@ export function GameOver() {
     (a, b) => (a.id === view.winner ? -1 : 0) - (b.id === view.winner ? -1 : 0) || b.vp - a.vp,
   );
   return (
-    <div className="modal-backdrop">
+    <Backdrop>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="over-title">
         <h2 id="over-title">{t('over.title')}</h2>
         <p className="big">
@@ -38,6 +39,6 @@ export function GameOver() {
           {t('over.leave')}
         </button>
       </div>
-    </div>
+    </Backdrop>
   );
 }
