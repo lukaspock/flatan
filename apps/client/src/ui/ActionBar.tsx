@@ -10,7 +10,6 @@ import {
   activePlayerOf,
   bankRatioFor,
   canEndTurn,
-  canRoll,
   isMySetupStep,
   isMyTurn,
   isRobberPhase,
@@ -21,13 +20,26 @@ import { StructurePanel } from './StructurePanel';
 import { t } from './text';
 import { translateServerText as tr } from '../i18n.serverText';
 
-function ActionButton({ action, busy }: { action: LegalAction; busy: boolean }) {
+export function ActionButton({
+  action,
+  busy,
+  onDone,
+}: {
+  action: LegalAction;
+  busy: boolean;
+  /** Called after the server accepted the command. */
+  onDone?: () => void;
+}) {
   const send = useGame((s) => s.send);
   return (
     <button
       disabled={!action.enabled || busy}
       title={action.enabled ? undefined : action.reason && tr(action.reason)}
-      onClick={() => void send(action.command)}
+      onClick={() =>
+        void send(action.command).then((ack) => {
+          if (ack.ok) onDone?.();
+        })
+      }
     >
       {tr(action.label)}
     </button>
@@ -49,7 +61,6 @@ export function ActionBar() {
   const mine = isMyTurn(view);
   const setupStep = isMySetupStep(view);
   const active = activePlayerOf(view);
-  const rollable = canRoll(view);
   const endable = canEndTurn(view);
   const robber = isRobberPhase(view);
   const actions = robber ? [] : actionsFor(view, selection);
@@ -71,14 +82,6 @@ export function ActionBar() {
       </header>
 
       <div className="turn-buttons">
-        <button
-          className="primary"
-          disabled={!rollable || busy}
-          title={rollable ? t('tip.roll') : turnHint(view)}
-          onClick={() => void send({ type: 'turn:roll' })}
-        >
-          {t('act.roll')} <kbd>R</kbd>
-        </button>
         <button
           disabled={!endable || busy}
           title={endable ? t('tip.end') : turnHint(view)}
@@ -119,13 +122,7 @@ export function ActionBar() {
                 <StructurePanel vertex={selection.id} />
               ) : actions.length === 0 ? (
                 <p className="hint">{t('act.noActions')}</p>
-              ) : (
-                <div className="context-actions">
-                  {actions.map((a, i) => (
-                    <ActionButton key={`${a.command.type}-${i}`} action={a} busy={busy} />
-                  ))}
-                </div>
-              )}
+              ) : null}
             </>
           ) : (
             !setupStep && (

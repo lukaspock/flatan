@@ -2,13 +2,14 @@
 // With one of my stacks selected the board highlights where it can go (green), what it can attack
 // (red) and previews the path under the mouse; otherwise legal targets come from `legalActions`
 // (any vertex/edge/hex a legal command points at).
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { legalActions } from '@catan/shared';
 import { Board } from '../board';
 import type { BoardHandleWithDebug, BoardHints } from '../board';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
 import { useTutorial } from '../tutorial/store';
+import { BoardPopup, type Anchor } from './BoardPopup';
 import { hintsForStack, planStack } from './moves';
 
 export function BoardSlot() {
@@ -18,6 +19,9 @@ export function BoardSlot() {
   const hover = useGame((s) => (selection?.kind === 'stack' ? s.hover : null));
 
   const handle = useRef<BoardHandleWithDebug | null>(null);
+  // where the pointer went down last, and where the popup was opened from
+  const lastDown = useRef<Anchor | null>(null);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
 
   // Tutorial coach: the exact targets to click, and where the camera should look.
   const lesson = useTutorial((s) => s.hints);
@@ -78,10 +82,18 @@ export function BoardSlot() {
         ref={handle}
         view={view}
         selection={selection}
-        onSelect={(s) => select(s)}
+        onSelect={(s) => {
+          setAnchor(lastDown.current);
+          select(s);
+        }}
         onHover={setHover}
+        onPointerDownAt={(p) => {
+          lastDown.current = p;
+        }}
         hints={hints}
-      />
+      >
+        <BoardPopup anchor={anchor} />
+      </Board>
     </div>
   );
 }

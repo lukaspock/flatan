@@ -25,7 +25,8 @@ export function OfferCard({ offer, compact = false }: { offer: TradeOffer; compa
   if (!view) return null;
   const from = playerById(view, offer.from);
   const mine = offer.from === view.me;
-  const canAccept = !mine && affordable(view, offer.get);
+  const meant = !offer.to || offer.to.includes(view.me);
+  const canAccept = !mine && meant && affordable(view, offer.get);
   return (
     <div className={`offer ${compact ? 'offer-compact' : ''}`} data-testid="offer">
       <div className="offer-text">
@@ -33,6 +34,16 @@ export function OfferCard({ offer, compact = false }: { offer: TradeOffer; compa
         <span>
           <strong>{t('trade.openFrom', { name: mine ? t('ui.you') : (from?.name ?? '?') })}</strong>{' '}
           {describeBag(offer.give)} {t('trade.wants')} {describeBag(offer.get)}
+          {offer.to && (
+            <em className="muted small">
+              {' '}
+              {t('trade.onlyFor', {
+                names: offer.to
+                  .map((id) => (id === view.me ? t('ui.you') : (playerById(view, id)?.name ?? '?')))
+                  .join(', '),
+              })}
+            </em>
+          )}
         </span>
       </div>
       {mine ? (
@@ -57,140 +68,194 @@ export function OfferCard({ offer, compact = false }: { offer: TradeOffer; compa
 export function OfferBanner() {
   const view = useSession((s) => s.view);
   const drawer = useGame((s) => s.drawer);
-  if (!view?.tradeOffer || drawer === 'trade') return null;
+  const o = view?.tradeOffer;
+  if (!view || !o || drawer === 'trade') return null;
+  if (o.to && o.from !== view.me && !o.to.includes(view.me)) return null; // not for me
   return (
     <div className="offer-banner">
-      <OfferCard offer={view.tradeOffer} compact />
+      <OfferCard offer={o} compact />
     </div>
   );
 }
 
-function ResourceSelect({
-  value,
+/** One small card per resource, side by side, with +/- under it. `step` is how much one click
+ * adds (the bank wants multiples of its ratio). */
+function CardPicker({
+  bag,
   onChange,
-  label,
+  max,
+  step = 1,
+  testId,
 }: {
-  value: Res;
-  onChange: (r: Res) => void;
-  label: string;
+  bag: Bag;
+  onChange: (b: Bag) => void;
+  max?: Bag;
+  step?: number;
+  testId: string;
 }) {
+  const change = (r: Res, d: number) => {
+    const next = Math.max(0, (bag[r] ?? 0) + d * step);
+    if (max && next > (max[r] ?? 0)) return;
+    onChange({ ...bag, [r]: next });
+  };
   return (
-    <label>
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value as Res)}>
-        {RESOURCES.map((r) => (
-          <option key={r} value={r}>
-            {resLabel(r)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <ul className="trade-cards" data-testid={testId}>
+      {RESOURCES.map((r) => {
+        const n = bag[r] ?? 0;
+        return (
+          <li key={r} className={`res res-${r} trade-card ${n === 0 ? 'zero' : ''}`}>
+            {n > 0 && <span className="res-count">{n}</span>}
+            <span className="res-emoji" aria-hidden>
+              {resLabel(r).split(' ')[0]}
+            </span>
+            <span className="res-name">{resName(r)}</span>
+            <span className="pick-controls">
+              <button
+                aria-label={`${resName(r)} -`}
+                disabled={n === 0}
+                onClick={() => change(r, -1)}
+              >
+                -
+              </button>
+              <output aria-label={`${resName(r)}: ${n}`}>{n}</output>
+              <button
+                aria-label={`${resName(r)} +`}
+                disabled={max !== undefined && n + step > (max[r] ?? 0)}
+                onClick={() => change(r, 1)}
+              >
+                +
+              </button>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function BankTab() {
+/** Why the bank would refuse this pair right now (undefined = fine). Mirrors the server rule. */
+function bankProblem(give: Bag, get: Bag, ratio: number): string | undefined {
+  const g = clean(give);
+  const w = clean(get);
+  const giveTotal = RESOURCES.reduce((n, r) => n + (g[r] ?? 0), 0);
+  const getTotal = RESOURCES.reduce((n, r) => n + (w[r] ?? 0), 0);
+  if (giveTotal === 0 || getTotal === 0) return t('trade.emptyOffer');
+  if (RESOURCES.some((r) => (g[r] ?? 0) > 0 && (w[r] ?? 0) > 0)) return t('trade.sameRes');
+  if (RESOURCES.some((r) => (g[r] ?? 0) % ratio !== 0)) return t('trade.multiples', { n: ratio });
+  const allowed = giveTotal / ratio;
+  if (getTotal !== allowed) return t('trade.bankCount', { n: ratio, count: allowed });
+  return undefined;
+}
+
+function TradePanel() {
   const view = useSession((s) => s.view);
   const { send, inFlight } = useGame();
-  const [give, setGive] = useState<Res>('wood');
-  const [get, setGet] = useState<Res>('ore');
-  const [times, setTimes] = useState(1);
+  // multiselect: 'bank', 'all' (everybody) or one or more player ids
+  const [targets, setTargets] = useState<string[]>(['bank']);
+  const [give, setGive] = useState<Bag>({});
+  const [get, setGet] = useState<Bag>({});
   if (!view) return null;
 
   const ratio = bankRatioFor(view);
-  const pay = ratio * times;
-  const same = give === get;
-  const short = (view.hand[give] ?? 0) < pay;
-  const problem = same ? t('trade.sameRes') : short ? t('trade.cantAfford') : undefined;
-  const hasPort = ratio < 4;
+  const bank = targets[0] === 'bank';
+  const others = targets.filter((x) => x !== 'bank' && x !== 'all');
+  const myOffer = view.tradeOffer?.from === view.me;
+  const problem = bank
+    ? bankProblem(give, get, ratio)
+    : Object.keys(clean(give)).length === 0 || Object.keys(clean(get)).length === 0
+      ? t('trade.emptyOffer')
+      : undefined;
+
+  const toggle = (id: string) => {
+    setGive({}); // the bank counts in multiples of its ratio: start clean when the mode changes
+    setGet({});
+    setTargets((cur) => {
+      if (id === 'bank' || id === 'all') return [id];
+      const rest = cur.filter((x) => x !== 'bank' && x !== 'all');
+      const next = rest.includes(id) ? rest.filter((x) => x !== id) : [...rest, id];
+      return next.length > 0 ? next : ['all'];
+    });
+  };
+  const done = () => {
+    setGive({});
+    setGet({});
+  };
 
   return (
     <div className="trade-tab">
-      <p className="hint" data-testid="bank-ratio">
-        {hasPort ? t('trade.ratioPort', { n: ratio }) : t('trade.ratio', { n: ratio })}
-      </p>
-      <div className="row">
-        <ResourceSelect label={t('trade.give')} value={give} onChange={setGive} />
-        <ResourceSelect label={t('trade.get')} value={get} onChange={setGet} />
-        <label>
-          {t('trade.times')}
-          <input
-            type="number"
-            min={1}
-            max={20}
-            value={times}
-            onChange={(e) => setTimes(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-          />
-        </label>
+      <h3>{t('trade.with')}</h3>
+      <div className="trade-target" role="group" aria-label={t('trade.with')}>
+        <button
+          aria-pressed={targets[0] === 'all'}
+          className={targets[0] === 'all' ? 'is-active' : ''}
+          onClick={() => toggle('all')}
+        >
+          {t('trade.toAll')}
+        </button>
+        {view.players
+          .filter((p) => p.id !== view.me)
+          .map((p) => (
+            <button
+              key={p.id}
+              aria-pressed={others.includes(p.id)}
+              className={others.includes(p.id) ? 'is-active' : ''}
+              onClick={() => toggle(p.id)}
+            >
+              <Marker colour={p.colour} name={p.name} size="sm" /> {p.name}
+            </button>
+          ))}
+        <button
+          aria-pressed={bank}
+          className={bank ? 'is-active' : ''}
+          onClick={() => toggle('bank')}
+        >
+          {t('trade.bank')}
+        </button>
       </div>
-      <p>
-        {pay} {resLabel(give)} {'→'} {times} {resLabel(get)}
-      </p>
+      {bank ? (
+        <p className="hint" data-testid="bank-ratio">
+          {ratio < 4 ? t('trade.ratioPort', { n: ratio }) : t('trade.ratio', { n: ratio })}
+        </p>
+      ) : (
+        <>
+          {view.tradeOffer ? (
+            <OfferCard offer={view.tradeOffer} />
+          ) : (
+            <p className="hint">{t('trade.noOffer')}</p>
+          )}
+          {myOffer && <p className="hint">{t('trade.yours')}</p>}
+        </>
+      )}
+      <h3>{t('trade.give')}</h3>
+      <CardPicker
+        testId="give"
+        bag={give}
+        onChange={setGive}
+        max={view.hand}
+        step={bank ? ratio : 1}
+      />
+      <h3>{t('trade.get')}</h3>
+      <CardPicker testId="get" bag={get} onChange={setGet} />
       {problem && <p className="hint">{problem}</p>}
       <button
         className="primary"
         disabled={!!problem || inFlight > 0}
         onClick={() =>
-          void send({ type: 'trade:bank', give: { [give]: pay }, get: { [get]: times } })
+          void send(
+            bank
+              ? { type: 'trade:bank', give: clean(give), get: clean(get) }
+              : {
+                  type: 'trade:offer',
+                  give: clean(give),
+                  get: clean(get),
+                  ...(others.length > 0 ? { to: others } : {}),
+                },
+          ).then((ack) => {
+            if (ack.ok) done();
+          })
         }
       >
-        {t('trade.doBank')}
-      </button>
-    </div>
-  );
-}
-
-function Stepper({ bag, onChange, max }: { bag: Bag; onChange: (b: Bag) => void; max?: Bag }) {
-  const step = (r: Res, d: number) => {
-    const next = Math.max(0, (bag[r] ?? 0) + d);
-    if (max && next > (max[r] ?? 0)) return;
-    onChange({ ...bag, [r]: next });
-  };
-  return (
-    <ul className="stepper">
-      {RESOURCES.map((r) => (
-        <li key={r}>
-          <span>{resLabel(r)}</span>
-          <button aria-label={`${resName(r)} -`} onClick={() => step(r, -1)}>
-            -
-          </button>
-          <output>{bag[r] ?? 0}</output>
-          <button aria-label={`${resName(r)} +`} onClick={() => step(r, 1)}>
-            +
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function PlayersTab() {
-  const view = useSession((s) => s.view);
-  const { send, inFlight } = useGame();
-  const [give, setGive] = useState<Bag>({});
-  const [get, setGet] = useState<Bag>({});
-  if (!view) return null;
-  const empty = Object.keys(clean(give)).length === 0 || Object.keys(clean(get)).length === 0;
-  const myOffer = view.tradeOffer?.from === view.me;
-
-  return (
-    <div className="trade-tab">
-      {view.tradeOffer ? (
-        <OfferCard offer={view.tradeOffer} />
-      ) : (
-        <p className="hint">{t('trade.noOffer')}</p>
-      )}
-      {myOffer && <p className="hint">{t('trade.yours')}</p>}
-      <h3>{t('trade.give')}</h3>
-      <Stepper bag={give} onChange={setGive} max={view.hand} />
-      <h3>{t('trade.get')}</h3>
-      <Stepper bag={get} onChange={setGet} />
-      {empty && <p className="hint">{t('trade.emptyOffer')}</p>}
-      <button
-        className="primary"
-        disabled={empty || inFlight > 0}
-        onClick={() => void send({ type: 'trade:offer', give: clean(give), get: clean(get) })}
-      >
-        {t('trade.offer')}
+        {bank ? t('trade.doBank') : others.length > 0 ? t('trade.offerSelected') : t('trade.offer')}
       </button>
     </div>
   );
@@ -199,7 +264,6 @@ function PlayersTab() {
 export function TradeDrawer() {
   const view = useSession((s) => s.view);
   const { drawer, setDrawer } = useGame();
-  const [tab, setTab] = useState<'bank' | 'players'>('bank');
   if (!view || drawer !== 'trade') return null;
   return (
     <aside className="drawer" role="dialog" aria-label={t('trade.title')}>
@@ -207,20 +271,7 @@ export function TradeDrawer() {
         <h2>{t('trade.title')}</h2>
         <button onClick={() => setDrawer(null)}>{t('ui.close')}</button>
       </div>
-      <div className="tabs" role="tablist">
-        {(['bank', 'players'] as const).map((id) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? 'is-active' : ''}
-            onClick={() => setTab(id)}
-          >
-            {t(`trade.${id}`)}
-          </button>
-        ))}
-      </div>
-      {tab === 'bank' ? <BankTab /> : <PlayersTab />}
+      <TradePanel />
     </aside>
   );
 }

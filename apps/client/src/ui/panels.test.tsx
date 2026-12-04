@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { useGame } from '../store/game';
 import { mockView, setup } from '../test/helpers';
 import { ActionBar } from './ActionBar';
+import { BoardPopup } from './BoardPopup';
+import { DiceStage } from './DiceStage';
 import { GameOver } from './GameOver';
 import { HandBar } from './HandBar';
 import { Scoreboard } from './Scoreboard';
@@ -65,7 +67,12 @@ describe('HandBar', () => {
 describe('ActionBar', () => {
   it('enables Roll only in the roll phase of my turn', () => {
     const sent = setup(mockView('roll'));
-    render(<ActionBar />);
+    render(
+      <>
+        <ActionBar />
+        <DiceStage />
+      </>,
+    );
     const roll = screen.getByRole('button', { name: /Roll dice/ }) as HTMLButtonElement;
     const end = screen.getByRole('button', { name: /End turn/ }) as HTMLButtonElement;
     expect(roll.disabled).toBe(false);
@@ -87,8 +94,8 @@ describe('ActionBar', () => {
   it('lists only fitting actions for a free vertex and enables them by affordability', () => {
     const sent = setup(mockView('main', { hand: { wood: 1, brick: 1, wool: 1, grain: 1 } }));
     useGame.setState({ selection: { kind: 'vertex', id: freshVertex } });
-    render(<ActionBar />);
-    const ctx = within(document.querySelector('.context-actions') as HTMLElement);
+    render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
+    const ctx = within(screen.getByRole('menu'));
     const settle = ctx.getByRole('button', { name: /Settlement/ }) as HTMLButtonElement;
     expect(settle.disabled).toBe(false);
     expect(ctx.queryByRole('button', { name: /City/ })).toBeNull();
@@ -99,8 +106,8 @@ describe('ActionBar', () => {
   it('disables a build action the player cannot afford', () => {
     setup(mockView('main', { hand: {} }));
     useGame.setState({ selection: { kind: 'vertex', id: freshVertex } });
-    render(<ActionBar />);
-    const ctx = within(document.querySelector('.context-actions') as HTMLElement);
+    render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
+    const ctx = within(screen.getByRole('menu'));
     expect((ctx.getByRole('button', { name: /Settlement/ }) as HTMLButtonElement).disabled).toBe(
       true,
     );
@@ -147,6 +154,8 @@ describe('TradeDrawer', () => {
   it('uses the 4:1 bank ratio without a port and sends the bank trade', () => {
     const sent = open(mockView('main', { hand: { wood: 4 } }));
     expect(screen.getByTestId('bank-ratio').textContent).toContain('4:1');
+    fireEvent.click(within(screen.getByTestId('give')).getByRole('button', { name: 'Wood +' }));
+    fireEvent.click(within(screen.getByTestId('get')).getByRole('button', { name: 'Ore +' }));
     fireEvent.click(screen.getByRole('button', { name: 'Trade with bank' }));
     expect(sent).toEqual([{ type: 'trade:bank', give: { wood: 4 }, get: { ore: 1 } }]);
   });
@@ -173,7 +182,7 @@ describe('TradeDrawer', () => {
 
   it('accepts an open offer from another player', () => {
     const sent = open(mockView('main', { hand: { wood: 2 } }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Players' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'All players' }));
     fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     expect(sent).toEqual([{ type: 'trade:accept' }]);
   });

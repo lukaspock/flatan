@@ -370,6 +370,22 @@ describe('boarding, landing, colonies', () => {
     ).toMatch(/carries nothing/);
   });
 
+  it('build:settlement: any own ship that reached a free coast spot lets you settle there', () => {
+    const g0 = game();
+    const v = verticesOfHex('15,0').find(
+      (x) => isCoastalVertex(g0, x) && !violatesDistanceRule(g0, x),
+    ) as VertexId;
+    // no road and no ship: refused
+    expect(applyErr(g0, 'p1', { type: 'build:settlement', vertex: v })).toMatch(/ships/);
+    // a frigate (not a transport) lies at the spot: allowed
+    const g = putShip(g0, 'fr', 'p1', v, { frigate: 1 }, 5);
+    const { state } = applyOk(g, 'p1', { type: 'build:settlement', vertex: v });
+    expect(state.structures[v]).toMatchObject({ owner: 'p1', kind: 'settlement' });
+    // somebody else's ship does not count
+    const foreign = putShip(g0, 'fr', 'p2', v, { frigate: 1 }, 5);
+    expect(applyErr(foreign, 'p1', { type: 'build:settlement', vertex: v })).toMatch(/ships/);
+  });
+
   it('colonize: a transport founds a settlement on a free coast spot (cost, distance rule)', () => {
     const g0 = game();
     // a coastal vertex of the neutral island, far from every building

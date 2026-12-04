@@ -13,6 +13,7 @@ import {
   type Meter,
   type UpgradeKind,
 } from './structures';
+import { HoverTip } from './HoverTip';
 import { t } from './text';
 import { UnitIcon } from './UnitIcon';
 
@@ -65,22 +66,21 @@ function Upgrades({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
       <ul className="rows">
         {upgradeRows(view, vertex).map((row) => (
           <li key={row.kind} className={row.done ? 'row-done' : ''}>
-            <button
-              className="menu-entry"
-              disabled={!row.enabled || inFlight > 0}
-              title={row.reason ?? tipFor(row.cost, row.perk)}
-              onClick={() => void send({ type: UPGRADE_COMMAND[row.kind], vertex })}
-            >
-              <span>
-                {row.done ? '✓ ' : ''}
-                {t(`menu.${row.kind}`)}
-              </span>
-              <span className="muted small">
-                {row.done ? t('upgrade.done') : describeBag(row.cost)}
-              </span>
-            </button>
-            <p className="small muted">{row.perk}</p>
-            {!row.done && row.reason && <p className="small reason">{row.reason}</p>}
+            <HoverTip text={!row.done && row.reason ? `${row.perk} ${row.reason}` : row.perk}>
+              <button
+                className="menu-entry"
+                disabled={!row.enabled || inFlight > 0}
+                onClick={() => void send({ type: UPGRADE_COMMAND[row.kind], vertex })}
+              >
+                <span>
+                  {row.done ? '✓ ' : ''}
+                  {t(`menu.${row.kind}`)}
+                </span>
+                <span className="muted small">
+                  {row.done ? t('upgrade.done') : describeBag(row.cost)}
+                </span>
+              </button>
+            </HoverTip>
           </li>
         ))}
       </ul>
@@ -114,20 +114,20 @@ function Recruit({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
       <ul className="rows">
         {rows.map((row) => (
           <li key={row.unit}>
-            <button
-              className="menu-entry recruit-entry"
-              disabled={!row.enabled || inFlight > 0}
-              title={row.reason ?? tipFor(row.cost, tipRecruit(row.unit))}
-              onClick={() => void send({ type: 'recruit', vertex, unit: row.unit, count })}
-            >
-              <UnitIcon type={row.unit} colour={playerColour(view)} />
-              <span className="grow">
-                <span>{unitName(row.unit)}</span>
-                <span className="small">{describeBag(row.cost)}</span>
-                <span className="muted small">{statLine(row.unit)}</span>
-              </span>
-            </button>
-            {!row.enabled && row.reason && <p className="small reason">{row.reason}</p>}
+            <HoverTip text={row.reason ?? tipFor(row.cost, tipRecruit(row.unit))}>
+              <button
+                className="menu-entry recruit-entry"
+                disabled={!row.enabled || inFlight > 0}
+                onClick={() => void send({ type: 'recruit', vertex, unit: row.unit, count })}
+              >
+                <UnitIcon type={row.unit} colour={playerColour(view)} />
+                <span className="grow">
+                  <span>{unitName(row.unit)}</span>
+                  <span className="small">{describeBag(row.cost)}</span>
+                  <span className="muted small">{statLine(row.unit)}</span>
+                </span>
+              </button>
+            </HoverTip>
           </li>
         ))}
       </ul>

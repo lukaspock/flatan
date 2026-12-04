@@ -3,6 +3,7 @@
 import { useShortcuts } from '../ui/hooks';
 import { ActionBar } from '../ui/ActionBar';
 import { BoardSlot } from '../ui/BoardSlot';
+import { DiceStage } from '../ui/DiceStage';
 import { CombatToasts } from '../ui/CombatToasts';
 import { DiscardDialog } from '../ui/DiscardDialog';
 import { GameOver } from '../ui/GameOver';
@@ -37,6 +38,7 @@ export function Game() {
         </aside>
         <div className="game-board" id="board" tabIndex={-1} aria-label={t('board.label')}>
           <BoardSlot />
+          <DiceStage />
           <CombatToasts />
           <OfferBanner />
         </div>

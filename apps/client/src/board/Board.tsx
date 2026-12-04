@@ -1,7 +1,14 @@
 // <Board/>: React wrapper around the PixiJS renderer.
 //   <Board ref={handle} view={playerView} selection={sel} onSelect={setSel} hints={hints} />
 // The renderer is created once; view / selection / hints are pushed into it from effects.
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { PlayerView } from '@catan/shared';
 import { BoardRenderer } from './BoardRenderer';
 import type { BenchmarkResult } from './BoardRenderer';
@@ -19,6 +26,10 @@ export interface BoardProps {
   onHover?: (selection: BoardSelection | null) => void;
   /** Legal targets to highlight. */
   hints?: BoardHints;
+  /** Pointer-down position inside the board (px from its top-left), for popups next to the cursor. */
+  onPointerDownAt?: (point: { x: number; y: number }) => void;
+  /** Extra overlays drawn on top of the board (positioned relative to it). */
+  children?: ReactNode;
   /** Show the minimap (default true). */
   showMinimap?: boolean;
   /** Show the zoom / capital / fit buttons (default true). */
@@ -38,6 +49,8 @@ export const Board = forwardRef<BoardHandleWithDebug, BoardProps>(function Board
     onSelect,
     onHover,
     hints,
+    onPointerDownAt,
+    children,
     showMinimap = true,
     showControls = true,
     className,
@@ -107,7 +120,15 @@ export const Board = forwardRef<BoardHandleWithDebug, BoardProps>(function Board
   );
 
   return (
-    <div className={`board-root${className ? ` ${className}` : ''}`}>
+    <div
+      className={`board-root${className ? ` ${className}` : ''}`}
+      onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest('.board-popup, .board-controls, .board-minimap'))
+          return;
+        const box = e.currentTarget.getBoundingClientRect();
+        onPointerDownAt?.({ x: e.clientX - box.left, y: e.clientY - box.top });
+      }}
+    >
       <div ref={hostRef} className="board-host" />
       {failed && <div className="board-error">{t('board.error')}</div>}
       {renderer && showControls && (
@@ -147,6 +168,7 @@ export const Board = forwardRef<BoardHandleWithDebug, BoardProps>(function Board
         </div>
       )}
       {renderer && showMinimap && <Minimap view={view} renderer={renderer} />}
+      {children}
     </div>
   );
 });

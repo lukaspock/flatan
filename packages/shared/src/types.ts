@@ -124,6 +124,8 @@ export interface TradeOffer {
   from: PlayerId;
   give: Bag;
   get: Bag;
+  /** Only these players may accept it. Absent = anybody. */
+  to?: PlayerId[];
 }
 
 export interface TradeRoute {

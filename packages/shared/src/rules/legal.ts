@@ -8,6 +8,7 @@
 // call `registerLegalProvider('name', fn)` from their own module instead of editing this file.
 import { balance, type BalanceConfig } from '../config';
 import { bagGet } from '../bag';
+import { hasShips } from './units/stacks';
 import {
   edgeBetween,
   edgesOfVertex,
@@ -126,6 +127,13 @@ function ownRoadAt(view: PlayerView, vertex: VertexId): boolean {
   return edgesOfVertex(vertex).some((e) => view.roads[e]?.owner === view.me);
 }
 
+/** One of my ships lies here (a settlement can be founded where it landed). */
+function ownShipAt(view: PlayerView, vertex: VertexId): boolean {
+  return Object.values(view.stacks).some(
+    (s) => s.owner === view.me && s.vertex === vertex && hasShips(s.units),
+  );
+}
+
 function foreignOccupant(view: PlayerView, vertex: VertexId): boolean {
   const s = view.structures[vertex];
   if (s && s.owner !== view.me) return true;
@@ -198,7 +206,10 @@ const buildProvider: LegalProvider = (ctx) => {
     const hexes = hexesOfVertex(vertex);
     if (!s) {
       if (touchesLand(view, hexes) && !knownStructureAt(view, vertex)) {
-        if (!breaksDistanceRule(view, vertex) && ownRoadAt(view, vertex)) {
+        if (
+          !breaksDistanceRule(view, vertex) &&
+          (ownRoadAt(view, vertex) || ownShipAt(view, vertex))
+        ) {
           out.push(
             action(
               { type: 'build:settlement', vertex },

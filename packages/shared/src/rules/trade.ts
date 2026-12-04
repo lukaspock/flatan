@@ -90,6 +90,10 @@ export const handlers: HandlerMap = {
     }
     const me = getPlayer(state, playerId);
     if (!bagHas(me.hand, cmd.give)) return fail(missingText(me.hand, cmd.give));
+    const to = [...new Set(cmd.to ?? [])];
+    if (to.some((p) => p === playerId || !state.players.some((q) => q.id === p))) {
+      return fail('Choose other players of this game.');
+    }
 
     const next = cloneState(state);
     // state.rev + 1 is the rev this command will get in applyCommand, so it is unique per offer.
@@ -98,12 +102,15 @@ export const handlers: HandlerMap = {
       from: playerId,
       give: { ...cmd.give },
       get: { ...cmd.get },
+      ...(to.length > 0 ? { to } : {}),
     };
     next.tradeOffer = offer;
     return ok(next, [
       {
         kind: 'trade-offer',
-        text: `${me.name} offers ${bagText(cmd.give)} for ${bagText(cmd.get)}.`,
+        text: `${me.name} offers ${bagText(cmd.give)} for ${bagText(cmd.get)}${
+          to.length > 0 ? ` to ${to.map((p) => playerName(state, p)).join(', ')}` : ''
+        }.`,
         actor: playerId,
         public: true,
       },
@@ -117,6 +124,7 @@ export const handlers: HandlerMap = {
       return fail('That offer is no longer open.');
     }
     if (offer.from === playerId) return fail('You cannot accept your own offer.');
+    if (offer.to && !offer.to.includes(playerId)) return fail('That offer is not meant for you.');
     if (state.turn.phase === 'ended') return fail('The game is over.');
 
     const offerer = getPlayer(state, offer.from);

@@ -110,7 +110,13 @@ const colonize = z.object({ type: z.literal('colonize'), transportId: id });
 
 // Trade
 const tradeBank = z.object({ type: z.literal('trade:bank'), give: bagSchema, get: bagSchema });
-const tradeOffer = z.object({ type: z.literal('trade:offer'), give: bagSchema, get: bagSchema });
+const tradeOffer = z.object({
+  type: z.literal('trade:offer'),
+  give: bagSchema,
+  get: bagSchema,
+  /** Offer to these players only (absent or empty = everybody). */
+  to: z.array(id).max(8).optional(),
+});
 const tradeAccept = z.object({
   type: z.literal('trade:accept'),
   /** Id of the offer being accepted (tradeOffer.id in the view). Optional for old clients. */

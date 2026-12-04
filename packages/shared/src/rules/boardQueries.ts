@@ -12,6 +12,7 @@ import {
   verticesOfEdge,
 } from '../coords';
 import type { EdgeId, GameState, HexId, PlayerId, VertexId } from '../types';
+import { hasShips } from './units/stacks';
 
 // ---------- id validation ----------
 
@@ -85,6 +86,13 @@ export function violatesDistanceRule(state: GameState, v: VertexId): boolean {
 
 export function hasOwnRoadAtVertex(state: GameState, v: VertexId, owner: PlayerId): boolean {
   return edgesOfVertex(v).some((e) => state.roads[e]?.owner === owner);
+}
+
+/** One of the player's ships lies at this vertex: they can settle where it landed. */
+export function hasOwnShipAtVertex(state: GameState, v: VertexId, owner: PlayerId): boolean {
+  return Object.values(state.stacks).some(
+    (s) => s.owner === owner && s.vertex === v && hasShips(s.units),
+  );
 }
 
 /**

@@ -106,10 +106,10 @@ const en = {
     'Resources: wood, brick, wool, grain and ore. Keep an eye on the total: when a 7 is rolled, everybody holding more than {limit} cards loses half of them.',
   'tut.bank.title': 'Trade with the bank',
   'tut.bank.body':
-    'Press Trade and swap {ratio} cards of one kind for 1 card of another kind. We gave you 4 spare wool to trade.',
+    'Press Trade, pick Bank, add {ratio} cards of one kind with + and 1 card of another kind you want, then press Trade with bank. We gave you 4 spare wool to trade.',
   'tut.tradeOffer.title': 'Offer a trade',
   'tut.tradeOffer.body':
-    'Open Trade, switch to Players, choose what you give and what you want, and press Offer to everyone. Anyone can accept it, even in their own turn. The Bot answers in a moment.',
+    'Open Trade, pick All players, choose what you give and what you want, and press Offer to everyone. Anyone can accept it, even in their own turn. The Bot answers in a moment.',
   'tut.endTurn.title': 'End your turn',
   'tut.endTurn.body':
     'When you are done, press End turn (or E). The Bot plays its turn, then it is yours again.',
@@ -295,10 +295,10 @@ const de: Record<TutKey, string> = {
     'Rohstoffe: Holz, Lehm, Wolle, Getreide und Erz. Behalte die Gesamtzahl im Blick: Wird eine 7 gewürfelt, verliert jeder mit mehr als {limit} Karten die Hälfte davon.',
   'tut.bank.title': 'Handle mit der Bank',
   'tut.bank.body':
-    'Klicke auf Handeln und tausche {ratio} Karten einer Sorte gegen 1 Karte einer anderen. Wir haben dir 4 Wolle zum Tauschen dazugelegt.',
+    'Klicke auf Handeln, wähle Bank, lege mit + {ratio} Karten einer Sorte und 1 Karte einer anderen fest und klicke auf Mit der Bank tauschen. Wir haben dir 4 Wolle zum Tauschen dazugelegt.',
   'tut.tradeOffer.title': 'Biete einen Handel an',
   'tut.tradeOffer.body':
-    'Öffne Handeln, wechsle zu Spieler, wähle, was du gibst und willst, und klicke auf Angebot an alle. Jeder darf es annehmen, auch außerhalb seines Zuges. Der Bot antwortet gleich.',
+    'Öffne Handeln, wähle Allen Spielern, wähle, was du gibst und willst, und klicke auf Angebot an alle. Jeder darf es annehmen, auch außerhalb seines Zuges. Der Bot antwortet gleich.',
   'tut.endTurn.title': 'Beende deinen Zug',
   'tut.endTurn.body':
     'Wenn du fertig bist, klicke auf Zug beenden (oder drücke E). Der Bot spielt seinen Zug, dann bist du wieder dran.',

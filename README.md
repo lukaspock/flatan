@@ -251,6 +251,10 @@ Everything the Plan marks `[DEFAULT]` was implemented as written unless it is li
 
 - `@catan/shared` is consumed as TypeScript source (no build step); the server is bundled with tsup
   and bakes `config/balance.json` in (rebuild after editing it).
+- A settlement needs one of your roads at its corner **or one of your ships lying there**, so a ship
+  that reaches a free coast can settle where it landed (transports can also use "Found colony").
+- After a 7, players over the limit choose their own discards (random for offline players and when
+  the turn timer runs out); the robber waits until everybody has discarded.
 - Join codes: 6 characters from `A-Z` and `2-9` without `I`, `L`, `O`. Names in a room are unique.
 - Passwords belong to the room (`room:create`), never to the game settings, and can only be set at
   creation.

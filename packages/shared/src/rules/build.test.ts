@@ -133,7 +133,7 @@ describe('build:settlement', () => {
   it('needs an own road at the vertex', () => {
     const g = rich(makeSmallGame(2));
     expect(applyErr(g, 'p1', { type: 'build:settlement', vertex: I5 })).toMatch(
-      /connected to one of your roads/,
+      /one of your roads/,
     );
     const enemyRoad = withRoad(g, spokeToR0, 'p2');
     expect(applyErr(enemyRoad, 'p1', { type: 'build:settlement', vertex: I5 })).toMatch(

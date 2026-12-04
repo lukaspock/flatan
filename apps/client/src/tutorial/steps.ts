@@ -160,7 +160,7 @@ export const STEPS: readonly Step[] = [
   {
     id: 'roll',
     kind: 'do',
-    anchor: ['.turn-buttons'],
+    anchor: ['.dice-roll'],
     focus: ({ layout }) => layout.beacon,
     expect: () => [roll],
     rig: rollRig(8),

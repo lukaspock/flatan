@@ -102,6 +102,18 @@ describe('player offers', () => {
     expect(state.tradeOffer).toBeUndefined();
   });
 
+  it('an offer to chosen players can only be accepted by them', () => {
+    const open = applyOk(withHand(game(), 'p3', { ore: 2 }), 'p1', { ...offer, to: ['p3'] }).state;
+    expect(open.tradeOffer?.to).toEqual(['p3']);
+    expect(applyErr(open, 'p2', { type: 'trade:accept' })).toMatch(/not meant for you/);
+    applyOk(open, 'p3', { type: 'trade:accept' });
+  });
+
+  it('refuses offers addressed to yourself or to strangers', () => {
+    expect(applyErr(game(), 'p1', { ...offer, to: ['p1'] })).toMatch(/other players/);
+    expect(applyErr(game(), 'p1', { ...offer, to: ['zz'] })).toMatch(/other players/);
+  });
+
   it('trade:accept checks the offerId when given and works without it', () => {
     const open = applyOk(game(), 'p1', offer).state;
     const id = (open.tradeOffer as { id?: number }).id as number;

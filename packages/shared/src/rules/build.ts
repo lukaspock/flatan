@@ -8,6 +8,7 @@ import { bagHas, bagSub } from '../bag';
 import {
   edgeConnectsToNetwork,
   hasOwnRoadAtVertex,
+  hasOwnShipAtVertex,
   isLandEdge,
   isLandVertex,
   isValidEdge,
@@ -57,8 +58,13 @@ export const handlers: HandlerMap = {
         'Too close to another settlement. Settlements need at least two edges between them.',
       );
     }
-    if (!hasOwnRoadAtVertex(state, vertex, playerId)) {
-      return fail('A settlement must be connected to one of your roads.');
+    if (
+      !hasOwnRoadAtVertex(state, vertex, playerId) &&
+      !hasOwnShipAtVertex(state, vertex, playerId)
+    ) {
+      return fail(
+        'A settlement must be connected to one of your roads or reached by one of your ships.',
+      );
     }
     const cost = ctx.config.costs.settlement;
     const me = getPlayer(state, playerId);

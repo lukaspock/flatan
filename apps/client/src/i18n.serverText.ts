@@ -39,8 +39,8 @@ const EXACT: Record<string, string> = {
     'Eine Straße muss an eigene Straßen oder Gebäude anschließen.',
   'Settlements can only be built on land.': 'Siedlungen können nur an Land gebaut werden.',
   'There is already a building there.': 'Dort steht schon ein Gebäude.',
-  'A settlement must be connected to one of your roads.':
-    'Eine Siedlung muss an eine deiner Straßen grenzen.',
+  'A settlement must be connected to one of your roads or reached by one of your ships.':
+    'Eine Siedlung muss an eine deiner Straßen grenzen oder von einem deiner Schiffe erreicht sein.',
   'Too close to another building.': 'Zu nah an einem anderen Gebäude.',
   'You do not have that stack.': 'Diesen Trupp hast du nicht.',
   'You do not have that ship.': 'Dieses Schiff hast du nicht.',
