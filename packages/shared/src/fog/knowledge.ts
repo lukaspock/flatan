@@ -50,13 +50,18 @@ export function refreshKnowledge(
   state: GameState,
   playerId: PlayerId,
   visible: ReadonlySet<HexId> = computeVisible(state, playerId),
+  /**
+   * Show the home island while the starting settlements are placed (the player has to see where
+   * to build). Never stored: once the game is running the rest of the island must be scouted.
+   */
+  withHome: boolean = state.turn.phase === 'setup',
 ): Knowledge {
   const prev = state.knowledge[playerId];
   const fog = state.settings.fog;
 
   const explored = new Set<HexId>(prev?.explored ?? []);
   for (const h of visible) explored.add(h);
-  for (const h of homeHexes(state, playerId)) explored.add(h);
+  if (withHome) for (const h of homeHexes(state, playerId)) explored.add(h);
   for (const h of beaconHexes(state)) explored.add(h);
   if (!fog) for (const h of Object.keys(state.hexes)) explored.add(h);
 
@@ -113,7 +118,8 @@ export function refreshKnowledge(
 /** Refresh the knowledge of every player. See the contract at the top of this file. */
 export function updateKnowledge(state: GameState): GameState {
   const knowledge: GameState['knowledge'] = {};
-  for (const p of state.players) knowledge[p.id] = refreshKnowledge(state, p.id);
+  for (const p of state.players)
+    knowledge[p.id] = refreshKnowledge(state, p.id, computeVisible(state, p.id), false);
   return { ...state, knowledge };
 }
 

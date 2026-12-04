@@ -63,6 +63,10 @@ export interface BalanceConfig {
     homeIslandHexes: [number, number];
     neutralIslandHexes: [number, number];
     neutralIslandsPerPlayer: number;
+    /** Size range of the few very large neutral islands. */
+    largeIslandHexes: [number, number];
+    /** How many large islands a board has (first row that fits the player count). */
+    largeIslandsBySize: Array<{ maxPlayers: number; count: number }>;
   };
 }
 

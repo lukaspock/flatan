@@ -13,7 +13,7 @@ import {
   type MapResult,
 } from '@catan/shared';
 import { describe, expect, it } from 'vitest';
-import { boardRadius, generateMap } from '../src/mapgen';
+import { boardRadius, generateMap, largeIslandCount } from '../src/mapgen';
 
 const SEEDS = 200;
 const PLAYER_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -45,13 +45,20 @@ function checkMap(map: MapResult, players: number): void {
   }
 
   const islands = islandsOf(map);
-  const neutral = Math.ceil(players * params.neutralIslandsPerPlayer);
+  const neutral =
+    Math.ceil(players * params.neutralIslandsPerPlayer) + largeIslandCount(players, params);
   expect(islands.size).toBe(players + neutral);
   expect(map.homeIslands.map((h) => h.island)).toEqual([...Array(players).keys()]);
 
   // Sizes, and every island is one connected piece.
   for (const [idx, hexes] of islands) {
-    const [min, max] = idx < players ? params.homeIslandHexes : params.neutralIslandHexes;
+    const large = largeIslandCount(players, params);
+    const [min, max] =
+      idx < players
+        ? params.homeIslandHexes
+        : idx < players + large
+          ? params.largeIslandHexes
+          : params.neutralIslandHexes;
     expect(hexes.length).toBeGreaterThanOrEqual(min);
     expect(hexes.length).toBeLessThanOrEqual(max);
     const ids = new Set(hexes.map((h) => `${h.q},${h.r}`));

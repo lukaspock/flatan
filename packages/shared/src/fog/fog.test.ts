@@ -95,16 +95,20 @@ describe('explored memory and views', () => {
     expect(view.settings).not.toHaveProperty('seed');
     expect(JSON.stringify(view)).not.toMatch(/987654321|424242424|rngState/);
   });
-  it('a player explores their home island and its coast from the start', () => {
+  it('during setup a player sees their home island and its coast; once the game runs they must scout it', () => {
     const hexes = discHexes(5, 'sea');
     hexes['0,0'] = { q: 0, r: 0, terrain: 'wood', number: 5, island: 4 };
     const s = emptyState(['a', 'b'], hexes);
     s.players[0]!.homeIsland = 4;
+    s.turn.phase = 'setup';
     const a = buildView(s, 'a');
     expect(a.explored['0,0']?.terrain).toBe('wood');
     expect(a.explored['1,0']?.terrain).toBe('sea');
     expect(Object.keys(a.explored)).toHaveLength(7);
     expect(Object.keys(buildView(s, 'b').explored)).toHaveLength(0);
+    // after setup the island is no longer revealed for free
+    s.turn.phase = 'roll';
+    expect(Object.keys(buildView(s, 'a').explored)).toHaveLength(0);
   });
 });
 

@@ -53,7 +53,7 @@ const TOKEN_ITERATIONS = 6000;
  */
 const MIN_FEASIBLE_RADIUS: Readonly<Record<number, number>> = { 3: 9 };
 /** Share of the usable disc (radius - 2) that islands may cover before neutrals are trimmed. */
-const LAND_BUDGET = 0.5;
+const LAND_BUDGET = 0.55;
 const HOME_DESERT_CHANCE = 0.3;
 const NEUTRAL_DESERT_CHANCE = 0.35;
 /** Standard Catan token pool (18 tokens, no 7). Scaled by repetition for bigger maps. */
@@ -67,6 +67,13 @@ export function boardRadius(playerCount: number, params: MapParams = balance.map
   const row = rows.find((r) => playerCount <= r.maxPlayers) ?? rows[rows.length - 1];
   if (!row) throw new Error('balance.map.bySize is empty');
   return Math.max(row.radius, MIN_FEASIBLE_RADIUS[playerCount] ?? 0);
+}
+
+/** Number of large neutral islands for a player count (first `largeIslandsBySize` row that fits). */
+export function largeIslandCount(playerCount: number, params: MapParams = balance.map): number {
+  const rows = [...params.largeIslandsBySize].sort((a, b) => a.maxPlayers - b.maxPlayers);
+  const row = rows.find((r) => playerCount <= r.maxPlayers) ?? rows[rows.length - 1];
+  return row?.count ?? 0;
 }
 
 /** Seeded, deterministic: the same (seed, playerCount, params) always gives the same map. */
@@ -98,6 +105,7 @@ export function generateMap(
 interface Island {
   index: number;
   home: boolean;
+  large?: boolean;
   centre: HexCoord;
   target: number;
   min: number;
@@ -166,28 +174,36 @@ function placeCentres(
   radius: number,
   gap: number,
   params: MapParams,
-): { home: HexCoord[]; neutral: HexCoord[] } | undefined {
+): { home: HexCoord[]; large: HexCoord[]; neutral: HexCoord[] } | undefined {
   const home = placeHomeCentres(rng, players, radius);
   const neutralCount = Math.ceil(players * params.neutralIslandsPerPlayer);
   const candidates = hexesWithin({ q: 0, r: 0 }, radius - 2);
+  const large: HexCoord[] = [];
   const neutral: HexCoord[] = [];
-  // Poisson-disc style dart throwing; relax the spacing a little if the board is crowded.
-  for (let n = 0; n < neutralCount; n++) {
+  const largeCount = largeIslandCount(players, params);
+  // Poisson-disc style dart throwing; relax the spacing a little if the board is crowded. The
+  // large islands are placed first and need extra room around their centre.
+  for (let n = 0; n < largeCount + neutralCount; n++) {
+    const isLarge = n < largeCount;
+    const extra = isLarge ? 3 : 0;
+    const others = [...large, ...neutral];
     let placed = false;
     for (let slack = 0; slack <= 3 && !placed; slack++) {
       for (let tries = 0; tries < 120 && !placed; tries++) {
         const c = candidates[nextInt(rng, candidates.length)] as HexCoord;
-        const farFromHome = home.every((h) => hexDistance(c, h) >= gap + 3 - slack);
-        const farFromNeutral = neutral.every((o) => hexDistance(c, o) >= gap + 2 - slack);
+        const farFromHome = home.every((h) => hexDistance(c, h) >= gap + 3 + extra - slack);
+        const farFromNeutral = others.every(
+          (o) => hexDistance(c, o) >= gap + 2 + extra + (large.includes(o) ? 3 : 0) - slack,
+        );
         if (farFromHome && farFromNeutral) {
-          neutral.push(c);
+          (isLarge ? large : neutral).push(c);
           placed = true;
         }
       }
     }
     if (!placed) return undefined;
   }
-  return { home, neutral };
+  return { home, large, neutral };
 }
 
 /** One centre per player seat: even angles plus jitter, about the same distance from the middle. */
@@ -215,7 +231,7 @@ function polarToHex(angle: number, hexSteps: number): HexCoord {
 
 function makeIslands(
   rng: Rng,
-  centres: { home: HexCoord[]; neutral: HexCoord[] },
+  centres: { home: HexCoord[]; large: HexCoord[]; neutral: HexCoord[] },
   players: number,
   params: MapParams,
   radius: number,
@@ -230,9 +246,29 @@ function makeIslands(
     const target = Math.min(hMax, Math.max(hMin, base + offset));
     islands.push({ index: i, home: true, centre, target, min: hMin, hexes: [centre] });
   });
+  const [lMin, lMax] = params.largeIslandHexes;
+  centres.large.forEach((centre, k) => {
+    const target = lMin + nextInt(rng, lMax - lMin + 1);
+    islands.push({
+      index: players + k,
+      home: false,
+      large: true,
+      centre,
+      target,
+      min: lMin,
+      hexes: [centre],
+    });
+  });
   centres.neutral.forEach((centre, k) => {
     const target = nMin + nextInt(rng, nMax - nMin + 1);
-    islands.push({ index: players + k, home: false, centre, target, min: nMin, hexes: [centre] });
+    islands.push({
+      index: players + centres.large.length + k,
+      home: false,
+      centre,
+      target,
+      min: nMin,
+      hexes: [centre],
+    });
   });
   trimNeutralTargets(islands, radius);
   return islands;

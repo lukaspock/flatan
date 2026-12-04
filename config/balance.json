@@ -58,14 +58,20 @@
   "ships": { "stepCost": 1, "unloadCost": 1, "routeIncome": 1 },
   "map": {
     "bySize": [
-      { "maxPlayers": 3, "radius": 8 },
-      { "maxPlayers": 4, "radius": 10 },
-      { "maxPlayers": 6, "radius": 12 },
-      { "maxPlayers": 8, "radius": 15 }
+      { "maxPlayers": 3, "radius": 12 },
+      { "maxPlayers": 5, "radius": 15 },
+      { "maxPlayers": 6, "radius": 17 },
+      { "maxPlayers": 8, "radius": 19 }
     ],
     "minSeaGap": 3,
     "homeIslandHexes": [12, 16],
     "neutralIslandHexes": [3, 8],
-    "neutralIslandsPerPlayer": 1.5
+    "neutralIslandsPerPlayer": 1.5,
+    "largeIslandHexes": [24, 30],
+    "largeIslandsBySize": [
+      { "maxPlayers": 3, "count": 1 },
+      { "maxPlayers": 5, "count": 2 },
+      { "maxPlayers": 8, "count": 3 }
+    ]
   }
 }
