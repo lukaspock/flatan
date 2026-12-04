@@ -26,6 +26,7 @@ import {
   unitTotal,
   type StackPlan,
 } from './moves';
+import { pillageOdds } from './pillage';
 import { t } from './text';
 import { UnitIcon } from './UnitIcon';
 import { translateServerText as tr } from '../i18n.serverText';
@@ -318,19 +319,64 @@ function OwnStackActions({
             {tr(plan.colonize.label)}
           </button>
         )}
+      </div>
+      {plan.pillages.size > 0 && <PillageCard view={view} plan={plan} />}
+      {trade && <RoutePicker view={view} stack={stack} />}
+    </>
+  );
+}
+
+/** Explains pillaging (odds, reward, risk) and lists every enemy road next to the stack. */
+function PillageCard({ view, plan }: { view: PlayerView; plan: StackPlan }) {
+  const { send, inFlight } = useGame();
+  const { stack } = plan;
+  const supply = supplyOf(stack.units) + supplyOf(stack.cargo);
+  const threshold = balance.combat.pillageThreshold;
+  const odds = pillageOdds(supply, threshold);
+  const pct = Math.round(odds.chance * 100);
+  const verdict =
+    odds.chance >= 0.67 ? 'likely-win' : odds.chance >= 0.34 ? 'close' : 'likely-loss';
+  return (
+    <div className="target-card pillage-card" data-testid="pillage-card">
+      <strong>{t('pillage.title')}</strong>
+      <p>{t('pillage.intro', { supply, threshold })}</p>
+      <div className={`forecast forecast-${verdict}`}>
+        <div className="forecast-head">
+          <strong>
+            {odds.chance >= 1
+              ? t('pillage.sure')
+              : odds.chance <= 0
+                ? t('pillage.never')
+                : t('pillage.need', { n: odds.needed })}
+          </strong>
+          <span>{t('pillage.chance', { pct })}</span>
+        </div>
+        <div className="forecast-bar" aria-hidden>
+          <span style={{ width: `${pct}%` }} />
+        </div>
+        <ul className="forecast-notes small">
+          <li>{t('pillage.win')}</li>
+          <li>{t('pillage.lose')}</li>
+          <li>{t('pillage.cost')}</li>
+        </ul>
+      </div>
+      <p className="hint">{t('pillage.hint')}</p>
+      <div className="row">
         {[...plan.pillages.entries()].map(([edge, a]) => (
           <button
             key={edge}
-            disabled={!a.enabled || busy}
+            className="danger"
+            disabled={!a.enabled || inFlight > 0}
             title={a.enabled ? undefined : a.reason && tr(a.reason)}
             onClick={() => void send(a.command)}
           >
-            {t('stack.pillage')}
+            {t('pillage.road', {
+              name: playerById(view, view.roads[edge]?.owner ?? '')?.name ?? '?',
+            })}
           </button>
         ))}
       </div>
-      {trade && <RoutePicker view={view} stack={stack} />}
-    </>
+    </div>
   );
 }
 

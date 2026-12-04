@@ -44,6 +44,7 @@ import {
 import {
   buildStackArt,
   drawEdgeHint,
+  drawPillageHint,
   drawGhostRing,
   drawOwnerBadge,
   drawRobber,
@@ -794,7 +795,7 @@ export class BoardRenderer {
       g.circle(p.x, p.y, 3.2).fill(COLOURS.hint);
     }
     for (const id of h.edges ?? []) drawEdgeHint(g, edgeSegment(id), COLOURS.hint);
-    for (const id of h.pillageEdges ?? []) drawEdgeHint(g, edgeSegment(id), COLOURS.attack);
+    for (const id of h.pillageEdges ?? []) drawPillageHint(g, edgeSegment(id), COLOURS.attack);
     for (const id of h.attackVertices ?? []) {
       const p = vertexPos(id);
       g.circle(p.x, p.y, 15)

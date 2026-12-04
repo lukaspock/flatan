@@ -518,6 +518,20 @@ export function drawEdgeHint(g: Graphics, seg: Segment, colour: number): void {
     .stroke({ color: colour, width: 3.5, cap: 'round' });
 }
 
+/** Pillageable enemy road: red glow plus a marker in the middle so it reads as a target. */
+export function drawPillageHint(g: Graphics, seg: Segment, colour: number): void {
+  drawEdgeHint(g, seg, colour);
+  const mx = (seg.a.x + seg.b.x) / 2;
+  const my = (seg.a.y + seg.b.y) / 2;
+  g.circle(mx, my, 8).fill({ color: 0x2a0d0a, alpha: 0.85 }).stroke({ color: colour, width: 2 });
+  g.moveTo(mx - 3.5, my - 3.5)
+    .lineTo(mx + 3.5, my + 3.5)
+    .stroke({ color: 0xffffff, width: 2 });
+  g.moveTo(mx + 3.5, my - 3.5)
+    .lineTo(mx - 3.5, my + 3.5)
+    .stroke({ color: 0xffffff, width: 2 });
+}
+
 export function drawRing(g: Graphics, r: number, colour: number, alpha = 1, width = 3): void {
   g.circle(0, 0, r).stroke({ color: colour, width, alpha });
 }
