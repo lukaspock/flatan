@@ -5,6 +5,7 @@
 // touches server code or the secret GameState. Its moves are picked with the shared pure
 // helpers (legalActions and the coords helpers), the same ones the UI uses.
 import {
+  bestDiscard,
   edgesOfVertex,
   hexCorners,
   legalActions,
@@ -293,6 +294,10 @@ export class Bot {
 
   /** One decision. Returns false when there is nothing to do (not my turn / stuck). */
   private async step(view: PlayerView): Promise<boolean> {
+    const owed = view.pendingDiscards?.[view.me];
+    if (owed) {
+      return this.tryCommands([{ type: 'robber:discard', cards: bestDiscard(view.hand, owed) }]);
+    }
     const mine = view.turn.activePlayer === view.me;
     if (view.turn.phase === 'setup') {
       if (!view.setup || view.setup.activePlayer !== view.me) return false;

@@ -1,6 +1,7 @@
 // Dev-only UI harness: open the client with `?harness=ui` (npm run dev -w apps/client) to see the
 // whole game screen with a mock view and a fake server. Add `&players=8` for a full table,
-// `&phase=roll|main|robber|setup` and `&over=1` for the game-over screen.
+// `&phase=roll|main|robber|setup` and `&over=1` for the game-over screen, `&discard=1` for the
+// choose-your-discards dialog after a 7.
 // Nothing here runs unless import.meta.env.DEV is true AND the URL asks for it.
 import {
   PLAYER_COLOURS,
@@ -150,12 +151,20 @@ export function harnessSeed(): { room: RoomInfo; view: PlayerView } | null {
   const q = new URLSearchParams(window.location.search);
   const players = Math.min(8, Math.max(2, Number(q.get('players')) || 6));
   const phase = (q.get('phase') as TurnPhase | null) ?? 'main';
-  const view = buildMockView({
+  let view = buildMockView({
     players,
     phase,
     over: q.get('over') === '1',
     units: q.get('units') === '1',
   });
+  if (q.get('discard') === '1') {
+    view = {
+      ...view,
+      hand: { wood: 4, brick: 3, wool: 2, grain: 2, ore: 2 },
+      turn: { ...view.turn, phase: 'robber', lastRoll: { dice: [3, 4], total: 7 } },
+      pendingDiscards: { [view.me]: 6, p1: 4 },
+    };
+  }
   const room: RoomInfo = {
     code: 'HARNES',
     hostId: view.me,
@@ -177,6 +186,25 @@ export function installHarnessTransport(apply: (patch: (v: PlayerView) => Player
         rev: v.rev + 1,
         turn: { ...v.turn, phase: 'main', lastRoll: { dice: [2, 5], total: 7 } },
       }));
+      return { ok: true };
+    }
+    if (command.type === 'robber:discard') {
+      apply((v) => {
+        const hand = { ...v.hand };
+        for (const [r, n] of Object.entries(command.cards)) {
+          hand[r as keyof typeof hand] = (hand[r as keyof typeof hand] ?? 0) - (n ?? 0);
+        }
+        const rest = { ...v.pendingDiscards };
+        delete rest[v.me];
+        return {
+          ...v,
+          rev: v.rev + 1,
+          hand,
+          ...(Object.keys(rest).length > 0
+            ? { pendingDiscards: rest }
+            : { pendingDiscards: undefined }),
+        };
+      });
       return { ok: true };
     }
     if (command.type === 'turn:end') {

@@ -25,6 +25,7 @@ import { fail, type HandlerMap, type Result } from './types';
 export * from './types';
 export { legalActions, type LegalAction, type Selection } from './legal';
 export { victoryPoints } from './victory';
+export { bestDiscard, discardOwed, randomDiscard } from './robber';
 import './units/legalUnits'; // registers the land-warfare legal-action providers
 import './ships/legalShips'; // registers the ship legal-action providers
 export * from './units/hooks';

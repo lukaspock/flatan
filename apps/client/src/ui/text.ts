@@ -62,7 +62,7 @@ const en = {
 
   'hand.title': 'Your hand',
   'hand.total': '{n} cards',
-  'hand.risk': 'On a 7 you would lose {n} of them.',
+  'hand.risk': 'On a 7 you would have to discard {n}.',
   'res.wood': 'Wood',
   'res.brick': 'Brick',
   'res.wool': 'Wool',
@@ -212,9 +212,15 @@ const en = {
   'combat.neutral': 'Battle',
 
   'discard.title': 'A seven was rolled',
-  'discard.body': 'Players with more than {limit} cards lose half of them, chosen at random.',
-  'discard.mine': 'Your hand now has {n} cards.',
+  'discard.body':
+    'Players with more than {limit} cards give up half of them (rounded down) and choose which.',
+  'discard.mine': 'Your hand has {n} cards.',
   'discard.ok': 'Understood',
+  'discard.pickTitle': 'Discard {n} cards',
+  'discard.pickBody': 'You hold more than {limit} cards. Choose the {n} cards you give up.',
+  'discard.selected': 'Chosen: {k} of {n}',
+  'discard.confirm': 'Discard',
+  'discard.waiting': 'Still to discard: {names}. The robber can move afterwards.',
 
   'robber.title': 'Steal from whom?',
   'robber.body':
@@ -402,7 +408,7 @@ const de: Record<UiKey, string> = {
   'score.winner': 'Sieger',
   'hand.title': 'Deine Hand',
   'hand.total': '{n} Karten',
-  'hand.risk': 'Bei einer 7 würdest du {n} davon verlieren.',
+  'hand.risk': 'Bei einer 7 müsstest du {n} abwerfen.',
   'res.wood': 'Holz',
   'res.brick': 'Lehm',
   'res.wool': 'Wolle',
@@ -548,9 +554,15 @@ const de: Record<UiKey, string> = {
   'combat.lost': 'Niederlage',
   'combat.neutral': 'Kampf',
   'discard.title': 'Eine Sieben wurde gewürfelt',
-  'discard.body': 'Spieler mit mehr als {limit} Karten verlieren zufällig die Hälfte davon.',
-  'discard.mine': 'Deine Hand hat jetzt {n} Karten.',
+  'discard.body':
+    'Spieler mit mehr als {limit} Karten geben die Hälfte ab (abgerundet) und suchen selbst aus, welche.',
+  'discard.mine': 'Deine Hand hat {n} Karten.',
   'discard.ok': 'Verstanden',
+  'discard.pickTitle': '{n} Karten abwerfen',
+  'discard.pickBody': 'Du hast mehr als {limit} Karten. Wähle die {n} Karten, die du abgibst.',
+  'discard.selected': 'Gewählt: {k} von {n}',
+  'discard.confirm': 'Abwerfen',
+  'discard.waiting': 'Müssen noch abwerfen: {names}. Danach kann der Räuber ziehen.',
   'robber.title': 'Von wem stehlen?',
   'robber.body':
     'Mehrere Spieler haben Gebäude an diesem Feld. Wähle, bei wem du eine zufällige Karte stiehlst.',

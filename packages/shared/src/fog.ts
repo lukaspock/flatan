@@ -132,6 +132,7 @@ export function buildView(state: GameState, playerId: PlayerId): PlayerView {
         }
       : undefined,
     winner: state.winner,
+    ...(state.pendingDiscards ? { pendingDiscards: { ...state.pendingDiscards } } : {}),
     hand: { ...me.hand },
     explored,
     robber: !fog || visible.has(state.robber) ? state.robber : undefined,

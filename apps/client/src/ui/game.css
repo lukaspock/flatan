@@ -1338,3 +1338,44 @@ button:disabled {
     display: none;
   }
 }
+
+/* ---- discard picker (after a 7) ---- */
+.discard-modal {
+  width: min(44rem, 94vw);
+  max-width: none;
+}
+.discard-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+  list-style: none;
+  margin: 1rem 0 0.8rem;
+  padding: 0.6rem 0.4rem 0;
+}
+.res.pick {
+  width: 6.2rem;
+  height: 9rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+  row-gap: 0.25rem;
+}
+.pick-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.1rem;
+}
+.pick-controls button {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  line-height: 1;
+  border-radius: 50%;
+}
+.pick-controls output {
+  min-width: 1rem;
+  text-align: center;
+  font-weight: 700;
+}

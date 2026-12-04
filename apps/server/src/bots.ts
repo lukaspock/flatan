@@ -17,6 +17,7 @@
 //   scouting   scout ships explore unexplored sea so targets and free islands become known
 //   robber     moves to the hex that hurts the richest visible opponent most
 import {
+  bestDiscard,
   RESOURCES,
   SHIP_UNITS,
   balance,
@@ -408,6 +409,8 @@ class GreedyBot implements Bot {
       if (view.setup?.activePlayer !== view.me) return null;
       return this.pickFirst(this.setupCommands(new Scene(view, this.config, this.avoid)));
     }
+    const owed = view.pendingDiscards?.[view.me];
+    if (owed) return { type: 'robber:discard', cards: bestDiscard(view.hand, owed) };
     if (view.turn.activePlayer !== view.me) return null;
     if (view.turn.n !== this.turnN) {
       this.turnN = view.turn.n;

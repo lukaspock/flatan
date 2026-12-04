@@ -1,7 +1,7 @@
 // Rules module: robber
-// A rolled 7: players over the card limit discard half (random cards), then the active player
-// moves the robber to a land hex and steals one random card (Plan 8.3, 8.10).
-// Owns commands: robber:move
+// A rolled 7: players over the card limit choose half of their cards to discard, then the active
+// player moves the robber to a land hex and steals one random card (Plan 8.3, 8.10).
+// Owns commands: robber:move, robber:discard
 import { bagGet, bagSub, bagTotal, bagAdd } from '../bag';
 import { verticesOfHex } from '../coords';
 import { refreshKnowledge } from '../fog/knowledge';
@@ -33,10 +33,51 @@ function describe(bag: Bag): string {
     .join(', ');
 }
 
+/** How many cards a player owes after a 7 (0 when at or under the limit). */
+export function discardOwed(hand: Bag, threshold: number): number {
+  const total = bagTotal(hand);
+  return total > threshold ? Math.floor(total / 2) : 0;
+}
+
+/** Random cards for a discard of `count` (used for players who cannot or do not choose in time). */
+export function randomDiscard(hand: Bag, count: number, rng: RuleContext['rng']): Bag {
+  return bagOf(shuffle(rng, cardsOf(hand)).slice(0, count));
+}
+
+/** A sensible discard for bots: always drop a card from the biggest stack, so every kind survives. */
+export function bestDiscard(hand: Bag, count: number): Bag {
+  const left: Bag = { ...hand };
+  const out: Bag = {};
+  for (let i = 0; i < count; i++) {
+    const top = [...RESOURCES].sort((a, b) => bagGet(left, b) - bagGet(left, a))[0] as Res;
+    if (bagGet(left, top) <= 0) break;
+    left[top] = bagGet(left, top) - 1;
+    out[top] = (out[top] ?? 0) + 1;
+  }
+  return out;
+}
+
+function takeCards(player: GameState['players'][number], lost: Bag, events: GameEvent[]): void {
+  player.hand = bagSub(player.hand, lost);
+  const count = bagTotal(lost);
+  events.push({
+    kind: 'discard',
+    text: `${player.name} discarded ${count} cards.`,
+    actor: player.id,
+    public: true,
+  });
+  events.push({
+    kind: 'discard-detail',
+    text: `You discarded ${describe(lost)}.`,
+    actor: player.id,
+  });
+}
+
 /**
- * Players holding more than config.discardThreshold cards lose half of them (rounded down), chosen
- * at random with ctx.rng. Returns a new state and events: a public one with the count and a private
- * one telling the player what they lost.
+ * A 7 was rolled: everybody over config.discardThreshold owes half of their cards (rounded down)
+ * and chooses which ones go (command robber:discard). Players who are offline or idle cannot
+ * choose, so random cards are taken at once; the server does the same for the rest when the
+ * turn timer runs out. The robber cannot move while somebody still owes cards.
  */
 export function discardForSeven(
   state: GameState,
@@ -44,25 +85,25 @@ export function discardForSeven(
 ): { state: GameState; events: GameEvent[] } {
   const next = cloneState(state);
   const events: GameEvent[] = [];
+  const owing: Record<PlayerId, number> = {};
   for (const player of next.players) {
-    const total = bagTotal(player.hand);
-    if (total <= ctx.config.discardThreshold) continue;
-    const count = Math.floor(total / 2);
-    const lost = shuffle(ctx.rng, cardsOf(player.hand)).slice(0, count);
-    const lostBag = bagOf(lost);
-    player.hand = bagSub(player.hand, lostBag);
-    events.push({
-      kind: 'discard',
-      text: `${player.name} discarded ${count} cards.`,
-      actor: player.id,
-      public: true,
-    });
-    events.push({
-      kind: 'discard-detail',
-      text: `You discarded ${describe(lostBag)}.`,
-      actor: player.id,
-    });
+    if (player.eliminated) continue;
+    const count = discardOwed(player.hand, ctx.config.discardThreshold);
+    if (count === 0) continue;
+    if (!player.connected || player.idle) {
+      takeCards(player, randomDiscard(player.hand, count, ctx.rng), events);
+    } else {
+      owing[player.id] = count;
+      events.push({
+        kind: 'discard-owed',
+        text: `${player.name} must discard ${count} cards.`,
+        actor: player.id,
+        public: true,
+      });
+    }
   }
+  if (Object.keys(owing).length > 0) next.pendingDiscards = owing;
+  else delete next.pendingDiscards;
   return { state: next, events };
 }
 
@@ -80,9 +121,34 @@ export function robberVictims(state: GameState, hex: string, thief: PlayerId): P
 export const ROBBER_REFUSED = 'The robber cannot go there.';
 
 export const handlers: HandlerMap = {
+  'robber:discard': defineHandler<'robber:discard'>((state, playerId, cmd) => {
+    const owed = state.pendingDiscards?.[playerId];
+    if (!owed) return fail('You do not have to discard any cards.');
+    const player = getPlayer(state, playerId);
+    const lost = cmd.cards;
+    if (bagTotal(lost) !== owed) return fail(`Choose exactly ${owed} cards to discard.`);
+    for (const r of RESOURCES) {
+      if (bagGet(lost, r) > bagGet(player.hand, r)) return fail('You do not have those cards.');
+    }
+    const next = cloneState(state);
+    const events: GameEvent[] = [];
+    takeCards(getPlayer(next, playerId), lost, events);
+    delete next.pendingDiscards?.[playerId];
+    if (next.pendingDiscards && Object.keys(next.pendingDiscards).length === 0) {
+      delete next.pendingDiscards;
+    }
+    return ok(next, events);
+  }),
+
   'robber:move': defineHandler<'robber:move'>((state, playerId, cmd, ctx) => {
     const err = requireActiveTurn(state, playerId, 'robber');
     if (err) return fail(err);
+    const waiting = Object.keys(state.pendingDiscards ?? {});
+    if (waiting.length > 0) {
+      return fail(
+        `Waiting for ${waiting.map((id) => playerName(state, id)).join(', ')} to discard.`,
+      );
+    }
     const hex = state.hexes[cmd.hex];
     const fog = state.settings.fog;
     // With fog on, a hex the player has not explored, a sea hex and a hex that does not exist all

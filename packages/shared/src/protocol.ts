@@ -70,6 +70,8 @@ const robberMove = z.object({
   victim: id.optional(), // who to steal from when several players have a building there
 });
 
+const robberDiscard = z.object({ type: z.literal('robber:discard'), cards: bagSchema });
+
 // Building and upgrades
 const buildRoad = z.object({ type: z.literal('build:road'), edge: id });
 const buildSettlement = z.object({ type: z.literal('build:settlement'), vertex: id });
@@ -131,6 +133,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   gameResign,
   chat,
   robberMove,
+  robberDiscard,
   buildRoad,
   buildSettlement,
   upgradeCity,

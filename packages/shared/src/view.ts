@@ -101,6 +101,8 @@ export interface PlayerView {
   turn: TurnView;
   setup?: SetupView;
   winner?: PlayerId;
+  /** After a 7: who still has to discard, and how many cards (public: it follows from the hands). */
+  pendingDiscards?: Record<PlayerId, number>;
 
   // own private data
   hand: Bag;

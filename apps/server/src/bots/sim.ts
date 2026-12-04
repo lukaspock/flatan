@@ -140,7 +140,7 @@ export function runGame(opts: SimOptions): GameResult {
   const stepCap = opts.maxTurns * 400 + 2000;
   for (let step = 0; step < stepCap && !state.winner; step++) {
     if (state.turn.phase !== 'setup' && state.turn.n >= opts.maxTurns) break;
-    const pid = activeId(state);
+    const pid = Object.keys(state.pendingDiscards ?? {})[0] ?? activeId(state);
     const bot = pid ? bots.get(pid) : undefined;
     if (!pid || !bot) {
       note('no active player');

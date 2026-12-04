@@ -97,30 +97,54 @@ describe('production', () => {
 describe('rolling a 7', () => {
   const rich = (g: GameState, n: number): GameState => withHand(g, 'p2', { wood: n });
 
-  it('makes players with more than 7 cards discard half, rounded down, at random', () => {
+  it('makes players with more than 7 cards owe half, rounded down, and waits for their choice', () => {
     let g = rolling(7);
-    g = withHand(g, 'p1', { wood: 3, brick: 3, ore: 3 }); // 9 cards -> discards 4
+    g = withHand(g, 'p1', { wood: 3, brick: 3, ore: 3 }); // 9 cards -> owes 4
     g = rich(g, 7); // exactly 7: keeps everything
     const { state, events } = applyOk(g, 'p1', { type: 'turn:roll' });
-    expect(bagTotal(state.players[0]?.hand ?? {})).toBe(5);
+    expect(state.pendingDiscards).toEqual({ p1: 4 });
+    expect(bagTotal(state.players[0]?.hand ?? {})).toBe(9); // nothing taken yet
     expect(bagTotal(state.players[1]?.hand ?? {})).toBe(7);
     expect(state.turn.phase).toBe('robber');
-    expect(events.find((e) => e.kind === 'discard')).toMatchObject({ public: true, actor: 'p1' });
-    expect(events.find((e) => e.kind === 'discard-detail')?.public).toBeFalsy();
+    expect(events.find((e) => e.kind === 'discard-owed')).toMatchObject({
+      public: true,
+      actor: 'p1',
+    });
   });
 
-  it('discards the same cards for the same seed and different cards for another seed', () => {
-    const base = withHand(rolling(7), 'p1', { wood: 4, brick: 4, ore: 4 });
-    const a = applyOk(base, 'p1', { type: 'turn:roll' }).state.players[0]?.hand;
-    const b = applyOk(base, 'p1', { type: 'turn:roll' }).state.players[0]?.hand;
-    expect(a).toEqual(b);
-    const results = new Set<string>();
-    for (let i = 0; i < 20; i++) {
-      const g = { ...base, rngState: seedForRoll(7) + i * 7919 };
-      const r = applyOk(g, 'p1', { type: 'turn:roll' });
-      if (r.state.lastRoll?.total === 7) results.add(JSON.stringify(r.state.players[0]?.hand));
-    }
-    expect(results.size).toBeGreaterThan(1);
+  it('lets the player choose which cards go, then frees the robber', () => {
+    const g = withHand(rolling(7), 'p1', { wood: 3, brick: 3, ore: 3 });
+    const rolled = applyOk(g, 'p1', { type: 'turn:roll' }).state;
+    expect(applyErr(rolled, 'p1', { type: 'robber:move', hex: A.ring[2] as string })).toMatch(
+      /Waiting for Ann to discard/,
+    );
+    expect(applyErr(rolled, 'p1', { type: 'robber:discard', cards: { wood: 3 } })).toMatch(
+      /exactly 4/,
+    );
+    expect(applyErr(rolled, 'p1', { type: 'robber:discard', cards: { grain: 4 } })).toMatch(
+      /do not have/,
+    );
+    expect(applyErr(rolled, 'p2', { type: 'robber:discard', cards: { wood: 1 } })).toMatch(
+      /do not have to/,
+    );
+    const { state, events } = applyOk(rolled, 'p1', {
+      type: 'robber:discard',
+      cards: { wood: 3, ore: 1 },
+    });
+    expect(state.players[0]?.hand).toEqual({ brick: 3, ore: 2 });
+    expect(state.pendingDiscards).toBeUndefined();
+    expect(events.find((e) => e.kind === 'discard')).toMatchObject({ public: true, actor: 'p1' });
+    expect(events.find((e) => e.kind === 'discard-detail')?.public).toBeFalsy();
+    const moved = applyOk(state, 'p1', { type: 'robber:move', hex: A.ring[2] as string }).state;
+    expect(moved.turn.phase).toBe('main');
+  });
+
+  it('takes random cards at once from players who are offline', () => {
+    let g = withHand(rolling(7), 'p1', { wood: 4, brick: 4, ore: 4 });
+    g = { ...g, players: g.players.map((p) => (p.id === 'p1' ? { ...p, connected: false } : p)) };
+    const { state } = applyOk(g, 'p1', { type: 'turn:roll' });
+    expect(bagTotal(state.players[0]?.hand ?? {})).toBe(6);
+    expect(state.pendingDiscards).toBeUndefined();
   });
 
   it('does not produce resources on a 7', () => {

@@ -9,6 +9,7 @@ import {
   buildView,
   createInitialState,
   makeRng,
+  randomDiscard,
   randomSetupCommand,
   type Ack,
   type Command,
@@ -344,6 +345,13 @@ export class GameSession {
       }
     } else {
       if (phase === 'roll') auto({ type: 'turn:roll' });
+      // Anybody who still owes cards after a 7 loses random ones: the game cannot wait for ever.
+      for (const [owner, count] of Object.entries(this.core.state.pendingDiscards ?? {})) {
+        const hand = this.core.state.players.find((p) => p.id === owner)?.hand;
+        if (!hand) continue;
+        const cards = randomDiscard(hand, count, makeRng(this.deps.randomSeed()));
+        run({ k: 'cmd', pid: owner, cmd: { type: 'robber:discard', cards }, at, auto: true });
+      }
       if (this.core.state.turn.phase === 'robber') this.autoRobber(pid, auto);
       auto({ type: 'turn:end' });
     }
