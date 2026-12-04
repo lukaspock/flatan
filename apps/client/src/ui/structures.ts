@@ -84,6 +84,8 @@ export interface RecruitRow {
   enabled: boolean;
   /** Plain-language reason when `enabled` is false. */
   reason?: string;
+  /** This kind of building can never make the unit (needs a city / a port): hidden in menus. */
+  locked: boolean;
 }
 
 /** Every unit type with its requirement check for recruiting `count` of them at `vertex`. */
@@ -102,11 +104,20 @@ export function recruitRows(
     const cost = config.costs[unit];
     const isShip = (SHIP_UNITS as readonly UnitType[]).includes(unit);
     let reason: string | undefined;
+    let locked = false;
     if (unit === 'cavalry' || unit === 'siege') {
-      if (!isCityOrAbove(s.kind)) reason = t('recruit.needsCity');
+      if (!isCityOrAbove(s.kind)) {
+        reason = t('recruit.needsCity');
+        locked = true;
+      }
     } else if (isShip) {
-      if (!s.port) reason = t('recruit.needsPort');
-      else if (unit === 'galleon' && !isCityOrAbove(s.kind)) reason = t('recruit.needsPortCity');
+      if (!s.port) {
+        reason = t('recruit.needsPort');
+        locked = true;
+      } else if (unit === 'galleon' && !isCityOrAbove(s.kind)) {
+        reason = t('recruit.needsPortCity');
+        locked = true;
+      }
     }
     reason ??= wait;
     reason ??= missingResources(view.hand, scale(cost, count));
@@ -120,8 +131,8 @@ export function recruitRows(
       reason = t('recruit.fleetFull', { used: fleet.used, cap: fleet.cap });
     }
     return reason === undefined
-      ? { unit, cost, enabled: true }
-      : { unit, cost, enabled: false, reason };
+      ? { unit, cost, enabled: true, locked }
+      : { unit, cost, enabled: false, reason, locked };
   });
 }
 

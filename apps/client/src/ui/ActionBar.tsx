@@ -3,7 +3,6 @@
 import type { LegalAction } from '@catan/shared';
 import { useGame, pendingWhat } from '../store/game';
 import { useSession } from '../store/session';
-import { BuildMenu } from './BuildMenu';
 import { DevCards } from './DevCards';
 import { InfoTip } from './InfoTip';
 import {
@@ -56,7 +55,17 @@ function turnHint(view: NonNullable<ReturnType<typeof useSession.getState>['view
 
 export function ActionBar() {
   const view = useSession((s) => s.view);
-  const { selection, pending, inFlight, send, setPending, setDrawer, cancel } = useGame();
+  const {
+    selection,
+    pending,
+    inFlight,
+    send,
+    setPending,
+    setDrawer,
+    cancel,
+    recruitMode,
+    setRecruitMode,
+  } = useGame();
   if (!view) return null;
 
   const mine = isMyTurn(view);
@@ -98,6 +107,26 @@ export function ActionBar() {
         </p>
       )}
 
+      {!setupStep &&
+        !robber &&
+        !view.winner &&
+        mine &&
+        selection?.kind !== 'stack' &&
+        (recruitMode ? (
+          <div className="placing" role="status">
+            <span>{t('recruit.pick')}</span>
+            <button onClick={() => setRecruitMode(false)}>{t('recruit.done')}</button>
+          </div>
+        ) : (
+          <button
+            className="recruit-open"
+            disabled={busy || view.turn.phase !== 'main'}
+            onClick={() => setRecruitMode(true)}
+          >
+            {t('recruit.open')}
+          </button>
+        ))}
+
       {pending && (
         <div className="placing" role="status">
           <span>{t('act.placing', { what: t(pendingWhat(pending)) })}</span>
@@ -135,8 +164,6 @@ export function ActionBar() {
           )}
         </div>
       )}
-
-      {!setupStep && !robber && selection?.kind !== 'stack' && <BuildMenu />}
 
       {!setupStep && !robber && !view.winner && <DevCards />}
 

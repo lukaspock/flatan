@@ -1863,3 +1863,50 @@ button:disabled {
   display: flex;
   justify-content: flex-end;
 }
+
+/* recruit: action button and the unit list inside the board popup */
+.recruit-open {
+  width: 100%;
+  margin: 0.4rem 0;
+}
+.popup-recruit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 15rem;
+}
+.popup-recruit .recruit-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  width: 100%;
+}
+.popup-recruit .recruit-card .grow {
+  display: flex;
+  flex-direction: column;
+}
+.popup-recruit .recruit-card {
+  justify-content: flex-start;
+  text-align: left;
+}
+.popup-recruit .recruit-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+}
+.popup-recruit .recruit-cost {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.popup-recruit .recruit-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.15;
+  opacity: 0.85;
+  min-width: 3.2rem;
+}

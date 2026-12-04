@@ -14,7 +14,7 @@ import { hintsForStack, planStack } from './moves';
 
 export function BoardSlot() {
   const view = useSession((s) => s.view);
-  const { select, selection, mode, target, moveUnits, setHover } = useGame();
+  const { select, selection, mode, target, moveUnits, setHover, recruitMode } = useGame();
   // hovering only matters while a stack is selected (path preview)
   const hover = useGame((s) => (selection?.kind === 'stack' ? s.hover : null));
 
@@ -62,6 +62,14 @@ export function BoardSlot() {
       };
     }
     if (plan) return hintsForStack(view, plan, { mode, target, moveUnits }, hover);
+    if (recruitMode) {
+      // recruiting: light up every building of mine
+      return {
+        vertices: Object.entries(view.structures)
+          .filter(([, st]) => st.owner === view.me)
+          .map(([v]) => v),
+      };
+    }
     const vertices = new Set<string>();
     const edges = new Set<string>();
     const hexes = new Set<string>();
@@ -73,7 +81,7 @@ export function BoardSlot() {
       if (typeof c.hex === 'string') hexes.add(c.hex);
     }
     return { vertices: [...vertices], edges: [...edges], hexes: [...hexes] };
-  }, [view, selection, plan, mode, target, moveUnits, hover, lesson]);
+  }, [view, selection, plan, mode, target, moveUnits, hover, lesson, recruitMode]);
 
   if (!view) return null;
   return (

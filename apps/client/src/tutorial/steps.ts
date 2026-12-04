@@ -171,7 +171,7 @@ export const STEPS: readonly Step[] = [
   {
     id: 'road',
     kind: 'do',
-    anchor: ['.build-menu', '.actionbar'],
+    anchor: ['.game-board'],
     focus: ({ layout }) => layout.newRoad,
     prepare: (s) => topUp(s, sum(cost.road, cost.settlement)),
     expect: ({ layout }) => [{ command: { type: 'build:road', edge: layout.newRoad } }],
@@ -181,7 +181,7 @@ export const STEPS: readonly Step[] = [
   {
     id: 'settlement',
     kind: 'do',
-    anchor: ['.build-menu', '.actionbar'],
+    anchor: ['.game-board'],
     focus: ({ layout }) => layout.newSettlement,
     expect: ({ layout }) => [
       { command: { type: 'build:settlement', vertex: layout.newSettlement } },

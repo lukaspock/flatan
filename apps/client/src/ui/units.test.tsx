@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { useGame } from '../store/game';
 import { buildMockView } from '../store/harness';
 import { setup } from '../test/helpers';
+import { BoardPopup } from './BoardPopup';
 import { ActionBar } from './ActionBar';
 import { combatOutcome, isCombatEntry } from './combat';
 import { CombatToasts } from './CombatToasts';
@@ -168,7 +169,7 @@ describe('structure menus', () => {
     const rows = upgradeRows(view, vertex);
     const capital = rows.find((r) => r.id === 'capital');
     expect(capital?.enabled).toBe(false);
-    expect(capital?.reason ?? '').toMatch(/need/i);
+    expect(capital?.reason ?? '').toMatch(/need|one capital/i);
   });
 
   it('a settlement offers the four archetypes; a port needs a coast', () => {
@@ -216,16 +217,31 @@ describe('structure menus', () => {
     expect(two?.enabled).toBe(false);
   });
 
-  it('the structure panel sends recruit with the chosen count', () => {
+  it('the board popup of a building sends recruit with the chosen count', () => {
     const view = warView();
     const sent = setup(view);
     resetUi();
     const [vertex] = myCity(view);
-    useGame.setState({ selection: { kind: 'vertex', id: vertex } });
-    render(<ActionBar />);
+    useGame.setState({ selection: { kind: 'vertex', id: vertex }, recruitMode: false });
+    render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
+    fireEvent.click(screen.getByRole('menuitem', { name: /Recruit units/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: /Infantry/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Infantry/ }));
     expect(sent).toEqual([{ type: 'recruit', vertex, unit: 'infantry', count: 2 }]);
+  });
+
+  it('a settlement only lists what a settlement can train', () => {
+    const view = warView();
+    setup(view);
+    resetUi();
+    const settlement = Object.entries(view.structures).find(
+      ([, st]) => st.owner === view.me && st.kind === 'settlement' && !st.port,
+    )?.[0] as string;
+    useGame.setState({ selection: { kind: 'vertex', id: settlement }, recruitMode: true });
+    render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
+    expect(screen.getByRole('menuitem', { name: /Infantry/ })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /Cavalry/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /Frigate/ })).toBeNull();
   });
 });
 

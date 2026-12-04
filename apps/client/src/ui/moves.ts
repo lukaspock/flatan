@@ -190,7 +190,9 @@ export function planStack(
       // one-unit "split off" shortcuts of the rules agent would hide the real move: the split dialog covers them
       if (c.split) continue;
       const dest = c.path[c.path.length - 1];
-      if (dest) {
+      // deep fog is not offered as a target: nobody knows what is there (sea? land? the map edge?).
+      // Go to the edge of what you know; the move reveals more and the points left carry on.
+      if (dest && hexesOfVertex(dest).some((h) => view.explored[h] !== undefined)) {
         plan.moves.set(dest, { dest, path: c.path, cost: pathCost(view, stack, c.path), action });
       }
     } else if (c.type === 'attack') plan.attacks.set(c.targetVertex, action);

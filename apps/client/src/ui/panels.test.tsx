@@ -12,7 +12,6 @@ import { HandBar } from './HandBar';
 import { Scoreboard } from './Scoreboard';
 import { TopBar } from './TopBar';
 import { TradeDrawer } from './TradeDrawer';
-import { RobberPicker } from './RobberPicker';
 import { draftToSettings, defaultDraft } from './SettingsForm';
 import { useShortcuts } from './hooks';
 
@@ -96,9 +95,9 @@ describe('ActionBar', () => {
     useGame.setState({ selection: { kind: 'vertex', id: freshVertex } });
     render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
     const ctx = within(screen.getByRole('menu'));
-    const settle = ctx.getByRole('button', { name: /Settlement/ }) as HTMLButtonElement;
+    const settle = ctx.getByRole('menuitem', { name: /Settlement/ }) as HTMLButtonElement;
     expect(settle.disabled).toBe(false);
-    expect(ctx.queryByRole('button', { name: /City/ })).toBeNull();
+    expect(ctx.queryByRole('menuitem', { name: /City/ })).toBeNull();
     fireEvent.click(settle);
     expect(sent).toEqual([{ type: 'build:settlement', vertex: freshVertex }]);
   });
@@ -108,13 +107,13 @@ describe('ActionBar', () => {
     useGame.setState({ selection: { kind: 'vertex', id: freshVertex } });
     render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
     const ctx = within(screen.getByRole('menu'));
-    expect((ctx.getByRole('button', { name: /Settlement/ }) as HTMLButtonElement).disabled).toBe(
+    expect((ctx.getByRole('menuitem', { name: /Settlement/ }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
 });
 
-describe('RobberPicker', () => {
+describe('robber popup', () => {
   const corners = hexCorners({ q: 1, r: 0 });
   const piece = (owner: string) => ({
     owner,
@@ -129,16 +128,18 @@ describe('RobberPicker', () => {
     });
     const sent = setup(view);
     useGame.setState({ selection: { kind: 'hex', id: '1,0' } });
-    render(<RobberPicker />);
-    fireEvent.click(screen.getByRole('button', { name: /Alex/ }));
+    render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /Alex/ }));
     expect(sent).toEqual([{ type: 'robber:move', hex: '1,0', victim: 'p1' }]);
   });
 
   it('offers a plain move when nobody lives next to the hex', () => {
     const sent = setup(mockView('robber', { structures: {} }));
     useGame.setState({ selection: { kind: 'hex', id: '1,0' } });
-    render(<RobberPicker />);
-    fireEvent.click(screen.getByRole('button', { name: /Move robber here/ }));
+    render(<BoardPopup anchor={{ x: 10, y: 10 }} />);
+    fireEvent.click(
+      within(screen.getByRole('menu')).getByRole('menuitem', { name: /Move robber here/ }),
+    );
     expect(sent).toEqual([{ type: 'robber:move', hex: '1,0' }]);
   });
 });

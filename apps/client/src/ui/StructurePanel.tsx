@@ -1,18 +1,8 @@
 // Panel for one of my settlements / cities: the ladder and the recruit menu (upgrades live in the board popup).
 //  Entries that cannot be used show WHY in plain language instead of just being greyed out.
-import {
-  RESOURCES,
-  balance,
-  type Archetype,
-  type Bag,
-  type PlayerView,
-  type UnitType,
-  type VertexId,
-} from '@catan/shared';
-import { useState } from 'react';
+import { RESOURCES, type Archetype, type Bag, type PlayerView, type VertexId } from '@catan/shared';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
-import { describeBag, unitName } from './derive';
 import {
   ARCHETYPE_ICON,
   LADDER,
@@ -20,16 +10,13 @@ import {
   archetypeTriple,
   levelLine,
   fleetMeter,
-  recruitRows,
   supplyMeter,
   type Meter,
   type UpgradeRow,
 } from './structures';
 import { Dialog } from './Dialog';
 import { RES_EMOJI } from './emoji';
-import { HoverTip } from './HoverTip';
 import { t } from './text';
-import { UnitIcon } from './UnitIcon';
 
 function MeterBar({ label, meter, hint }: { label: string; meter: Meter; hint: string }) {
   const full = meter.cap > 0 && meter.used >= meter.cap;
@@ -48,23 +35,6 @@ function MeterBar({ label, meter, hint }: { label: string; meter: Meter; hint: s
     </div>
   );
 }
-
-const tipFor = (cost: Bag, text: string) => `${text} ${t('tip.cost', { cost: describeBag(cost) })}`;
-const tipRecruit = (unit: UnitType) => {
-  const u = balance.units[unit];
-  return `${t('tip.recruit', {
-    name: unitName(unit),
-    atk: u.atk,
-    def: u.def,
-    mp: u.mp,
-    supply: u.supply ?? u.cargoSupply ?? 0,
-  })} ${t(`unit.role.${unit}`)}`;
-};
-
-const statLine = (unit: UnitType) => {
-  const u = balance.units[unit];
-  return t('recruit.stats', { atk: u.atk, def: u.def, mp: u.mp });
-};
 
 /** Where this building stands on the ladder, what it does now and what its archetype adds. */
 function Ladder({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
@@ -140,56 +110,18 @@ export function ArchetypeDialog({ rows, onClose }: { rows: UpgradeRow[]; onClose
   );
 }
 
-function Recruit({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
-  const { send, inFlight } = useGame();
-  const [count, setCount] = useState(1);
-  const rows = recruitRows(view, vertex, count);
+function Capacity({ view }: { view: PlayerView }) {
   return (
     <div className="menu-group">
-      <h3>{t('menu.recruit')}</h3>
       <MeterBar
         label={t('recruit.supply')}
         meter={supplyMeter(view)}
         hint={t('recruit.supplyHint')}
       />
       <MeterBar label={t('recruit.fleet')} meter={fleetMeter(view)} hint={t('recruit.fleetHint')} />
-      <label className="count-pick">
-        {t('recruit.count')}
-        <button aria-label={t('recruit.fewer')} onClick={() => setCount(Math.max(1, count - 1))}>
-          -
-        </button>
-        <output>{count}</output>
-        <button aria-label={t('recruit.more')} onClick={() => setCount(Math.min(10, count + 1))}>
-          +
-        </button>
-      </label>
-      <ul className="rows">
-        {rows.map((row) => (
-          <li key={row.unit}>
-            <HoverTip text={row.reason ?? tipFor(row.cost, tipRecruit(row.unit))}>
-              <button
-                className="menu-entry recruit-entry"
-                disabled={!row.enabled || inFlight > 0}
-                onClick={() => void send({ type: 'recruit', vertex, unit: row.unit, count })}
-              >
-                <UnitIcon type={row.unit} colour={playerColour(view)} />
-                <span className="grow">
-                  <span>{unitName(row.unit)}</span>
-                  <span className="small">{describeBag(row.cost)}</span>
-                  <span className="muted small">{statLine(row.unit)}</span>
-                  <span className="muted small role-line">{t(`unit.role.${row.unit}`)}</span>
-                </span>
-              </button>
-            </HoverTip>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
-
-const playerColour = (view: PlayerView) =>
-  view.players.find((p) => p.id === view.me)?.colour ?? '#4b6584';
 
 export function StructurePanel({ vertex }: { vertex: VertexId }) {
   const view = useSession((s) => s.view);
@@ -205,7 +137,7 @@ export function StructurePanel({ vertex }: { vertex: VertexId }) {
     <div className="structure-panel" data-testid="structure-panel">
       <h3>{name}</h3>
       <Ladder view={view} vertex={vertex} />
-      <Recruit view={view} vertex={vertex} />
+      <Capacity view={view} />
     </div>
   );
 }

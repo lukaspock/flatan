@@ -147,11 +147,11 @@ export function makeMockView(opts: MockOptions = {}): PlayerView {
     const sets: Array<Array<[StructureKind, Archetype | undefined]>> = [
       [
         ['settlement', undefined],
+        ['capital', 'port'],
         ['city', 'fortress'],
-        ['village', 'trade'],
       ],
       [
-        ['capital', 'port'],
+        ['village', 'trade'],
         ['village', 'gathering'],
         ['city', 'gathering'],
       ],

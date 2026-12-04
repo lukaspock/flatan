@@ -93,10 +93,10 @@ const en = {
 
   'tut.road.title': 'Build a road',
   'tut.road.body':
-    'A road costs {cost} and must connect to your own roads or buildings. Choose Road in the build menu and click the glowing edge. (We topped up your hand so you can build right away.)',
+    'A road costs {cost} and must connect to your own roads or buildings. Click the glowing edge and press Road in the little menu that appears. (We topped up your hand so you can build right away.)',
   'tut.settlement.title': 'Build a settlement',
   'tut.settlement.body':
-    'A settlement costs {cost}. It needs one of your roads next to it and must be at least two edges away from every other settlement: the distance rule. Choose Settlement and click the glowing spot.',
+    'A settlement costs {cost}. It needs one of your roads next to it and must be at least two edges away from every other settlement: the distance rule. Click the glowing spot and press Settlement in the little menu that appears.',
   'tut.archetypes.title': 'Buildings grow in four steps',
   'tut.archetypes.body':
     'Settlement, Village, City, Capital (only one). When a settlement becomes a village you choose one archetype for good: Port (ships, harbour trade), Fortress (defence, supply), Trade (cards safe from the robber, better development cards) or Gathering (more resources). Select a building to see its ladder and what it does.',
@@ -285,10 +285,10 @@ const de: Record<TutKey, string> = {
 
   'tut.road.title': 'Baue eine Straße',
   'tut.road.body':
-    'Eine Straße kostet {cost} und muss an eigene Straßen oder Gebäude grenzen. Wähle Straße im Baumenü und klicke auf die leuchtende Kante. (Wir haben deine Hand aufgefüllt, damit du gleich bauen kannst.)',
+    'Eine Straße kostet {cost} und muss an eigene Straßen oder Gebäude grenzen. Klicke auf die leuchtende Kante und wähle im kleinen Menü Straße. (Wir haben deine Hand aufgefüllt, damit du gleich bauen kannst.)',
   'tut.settlement.title': 'Baue eine Siedlung',
   'tut.settlement.body':
-    'Eine Siedlung kostet {cost}. Sie braucht eine eigene Straße daneben und muss mindestens zwei Kanten von jeder anderen Siedlung entfernt sein: die Abstandsregel. Wähle Siedlung und klicke auf den leuchtenden Platz.',
+    'Eine Siedlung kostet {cost}. Sie braucht eine eigene Straße daneben und muss mindestens zwei Kanten von jeder anderen Siedlung entfernt sein: die Abstandsregel. Klicke auf den leuchtenden Platz und wähle im kleinen Menü Siedlung.',
   'tut.archetypes.title': 'Gebäude wachsen in vier Stufen',
   'tut.archetypes.body':
     'Siedlung, Dorf, Stadt, Hauptstadt (nur eine). Wird eine Siedlung zum Dorf, wählst du einen Archetyp für immer: Hafen (Schiffe, Hafenhandel), Festung (Verteidigung, Nachschub), Handel (Karten sicher vor dem Räuber, bessere Entwicklungskarten) oder Sammler (mehr Rohstoffe). Wähle ein Gebäude, um seine Leiter und Wirkung zu sehen.',

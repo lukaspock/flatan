@@ -59,6 +59,8 @@ interface GameUiState {
   target: VertexId | null;
   /** Units picked in the split dialog; null = move the whole stack. */
   moveUnits: UnitCounts | null;
+  /** The Recruit button was pressed: the next click on one of my buildings lists its units. */
+  recruitMode: boolean;
   /** What the mouse is over (drives the path preview). */
   hover: Selection;
 
@@ -67,6 +69,7 @@ interface GameUiState {
   setPending: (pending: Pending) => void;
   setDrawer: (drawer: Drawer) => void;
   setMode: (mode: StackMode) => void;
+  setRecruitMode: (on: boolean) => void;
   setTarget: (target: VertexId | null) => void;
   setMoveUnits: (units: UnitCounts | null) => void;
   setHover: (hover: Selection) => void;
@@ -98,6 +101,7 @@ export const useGame = create<GameUiState>((set, get) => ({
   mode: null,
   target: null,
   moveUnits: null,
+  recruitMode: false,
   hover: null,
 
   select: (selection) => {
@@ -137,6 +141,7 @@ export const useGame = create<GameUiState>((set, get) => ({
     set(same ? { selection } : { selection, mode: null, target: null, moveUnits: null });
   },
   setMode: (mode) => set({ mode, target: null }),
+  setRecruitMode: (recruitMode) => set({ recruitMode, selection: null, pending: null }),
   setTarget: (target) => set({ target }),
   setMoveUnits: (moveUnits) => set({ moveUnits }),
   setHover: (hover) => set({ hover }),
@@ -144,8 +149,9 @@ export const useGame = create<GameUiState>((set, get) => ({
   setDrawer: (drawer) => set({ drawer }),
   /** Esc: step back one level (mode / target first), then drop everything. */
   cancel: () => {
-    const { mode, target } = get();
+    const { mode, target, recruitMode, selection } = get();
     if (mode || target) set({ mode: null, target: null, moveUnits: null });
+    else if (recruitMode) set(selection ? { selection: null } : { recruitMode: false });
     else set({ selection: null, pending: null, drawer: null, moveUnits: null });
   },
 
