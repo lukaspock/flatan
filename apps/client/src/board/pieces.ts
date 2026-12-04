@@ -82,15 +82,25 @@ export function drawRoad(
   const uy = Math.sin(seg.angle);
   const { a, b } = seg;
   if (part !== 'fill') {
+    // soft drop shadow, then the dark outline
+    g.moveTo(a.x, a.y + 1.8)
+      .lineTo(b.x, b.y + 1.8)
+      .stroke({ color: 0x000000, width: 10.5, alpha: 0.22, cap: 'round' });
     g.moveTo(a.x, a.y)
       .lineTo(b.x, b.y)
       .stroke({ color: OUTLINE, width: 10.5, alpha: 0.85, cap: 'round' });
   }
   if (part === 'outline') return;
-  g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ color: colour, width: 7.5, cap: 'round' });
+  // body: shaded base, colour, lit top edge
   g.moveTo(a.x, a.y)
     .lineTo(b.x, b.y)
-    .stroke({ color: 0xffffff, width: 1.6, alpha: 0.28, cap: 'round' });
+    .stroke({ color: shade(colour, 0.7), width: 7.6, cap: 'round' });
+  g.moveTo(a.x, a.y - 0.5)
+    .lineTo(b.x, b.y - 0.5)
+    .stroke({ color: colour, width: 6, cap: 'round' });
+  g.moveTo(a.x, a.y - 1.4)
+    .lineTo(b.x, b.y - 1.4)
+    .stroke({ color: 0xffffff, width: 1.5, alpha: 0.32, cap: 'round' });
   // plank seams: short ticks across the road
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   const planks = Math.max(2, Math.round(len / 9));
@@ -102,23 +112,62 @@ export function drawRoad(
     const y = a.y + (b.y - a.y) * t;
     g.moveTo(x - px, y - py)
       .lineTo(x + px, y + py)
-      .stroke({ color: shade(colour, 0.55), width: 1, alpha: 0.9 });
+      .stroke({ color: shade(colour, 0.5), width: 1, alpha: 0.9 });
+    g.moveTo(x - px + ux, y - py + uy)
+      .lineTo(x + px + ux, y + py + uy)
+      .stroke({ color: 0xffffff, width: 0.6, alpha: 0.18 });
   }
 }
 
 // ---------- structures ----------
 
+const WALL = 0xf3e7c8;
+const WALL_SHADE = 0xd4c298;
+const STONE = 0xe0d2ad;
+const STONE_SHADE = 0xbfae82;
+const WOOD_DARK = 0x4a3a28;
+const GLOW = 0xffd878;
+
+/** Gabled roof in two tones (lit left, shaded right) with a ridge line. */
+function roof(g: Graphics, x: number, y: number, hw: number, h: number, colour: number): void {
+  g.poly([x - hw, y, x, y - h, x + hw, y]).fill(shade(colour, 0.78));
+  g.poly([x - hw, y, x, y - h, x, y]).fill(shade(colour, 1.18));
+  g.poly([x - hw, y, x, y - h, x + hw, y]).stroke({ color: OUTLINE, width: 1.3, join: 'round' });
+  g.moveTo(x, y - h)
+    .lineTo(x, y)
+    .stroke({ color: shade(colour, 0.6), width: 0.7, alpha: 0.7 });
+  g.moveTo(x - hw + 1.2, y - 0.6)
+    .lineTo(x + hw - 1.2, y - 0.6)
+    .stroke({ color: 0x000000, width: 1, alpha: 0.18 });
+}
+
+function window(g: Graphics, x: number, y: number, w: number, h: number): void {
+  g.roundRect(x - w / 2, y - h / 2, w, h, 0.8)
+    .fill(GLOW)
+    .stroke({ color: WOOD_DARK, width: 0.8 });
+  g.moveTo(x, y - h / 2)
+    .lineTo(x, y + h / 2)
+    .stroke({ color: WOOD_DARK, width: 0.5 });
+}
+
 function drawHouse(g: Graphics, x: number, y: number, w: number, h: number, colour: number): void {
-  // walls
-  g.roundRect(x - w / 2, y - h / 2, w, h, 1.5)
-    .fill(0xf3e7c8)
-    .stroke({ color: OUTLINE, width: 1.4 });
-  // roof
-  g.poly([x - w / 2 - 2.5, y - h / 2 + 1, x, y - h / 2 - h * 0.7, x + w / 2 + 2.5, y - h / 2 + 1])
-    .fill(colour)
-    .stroke({ color: OUTLINE, width: 1.4, join: 'round' });
-  // door
-  g.roundRect(x - 2, y + h / 2 - 6, 4, 6, 1).fill(0x6b4a2b);
+  const top = y - h / 2;
+  // walls: lit front + shaded right strip
+  g.roundRect(x - w / 2, top, w, h, 1.4)
+    .fill(WALL)
+    .stroke({ color: OUTLINE, width: 1.3 });
+  g.rect(x + w * 0.18, top + 0.8, w * 0.32 - 0.8, h - 1.6).fill({ color: WALL_SHADE, alpha: 0.8 });
+  g.rect(x - w / 2 + 0.8, y + h / 2 - 2.2, w - 1.6, 1.4).fill({ color: 0x000000, alpha: 0.12 });
+  // chimney
+  g.rect(x + w * 0.22, top - h * 0.62, 3.2, h * 0.55)
+    .fill(0xb4543c)
+    .stroke({ color: OUTLINE, width: 0.9 });
+  roof(g, x, top + 1, w / 2 + 2.6, h * 0.78, colour);
+  // door (arched) and window
+  g.roundRect(x - 4.4, y + h / 2 - 6.4, 4, 6.4, 1.6)
+    .fill(0x7a5230)
+    .stroke({ color: WOOD_DARK, width: 0.7 });
+  window(g, x + 3.4, y + 0.2, 3.4, 3.6);
 }
 
 function drawTower(
@@ -130,29 +179,80 @@ function drawTower(
   colour: number,
 ): void {
   g.rect(x - w / 2, baseY - h, w, h)
-    .fill(0xe5d7b4)
+    .fill(STONE)
     .stroke({ color: OUTLINE, width: 1.3 });
-  g.poly([x - w / 2 - 1.5, baseY - h, x, baseY - h - w * 1.1, x + w / 2 + 1.5, baseY - h])
+  g.rect(x + w * 0.12, baseY - h + 0.7, w * 0.38 - 0.7, h - 1.4).fill({
+    color: STONE_SHADE,
+    alpha: 0.85,
+  });
+  // stone courses
+  for (let yy = baseY - h + 5; yy < baseY - 2; yy += 5)
+    g.moveTo(x - w / 2 + 0.7, yy)
+      .lineTo(x + w / 2 - 0.7, yy)
+      .stroke({ color: 0x000000, width: 0.5, alpha: 0.16 });
+  roof(g, x, baseY - h, w / 2 + 1.7, w * 1.15, colour);
+  g.roundRect(x - 1, baseY - h + 3.6, 2, 4, 1)
+    .fill(GLOW)
+    .stroke({ color: WOOD_DARK, width: 0.6 });
+}
+
+function pennant(g: Graphics, x: number, y: number, len: number, colour: number): void {
+  g.moveTo(x, y)
+    .lineTo(x, y - len)
+    .stroke({ color: OUTLINE, width: 1.3, cap: 'round' });
+  g.poly([
+    x,
+    y - len,
+    x + 10,
+    y - len + 2.4,
+    x + 7.4,
+    y - len + 4.2,
+    x + 10.4,
+    y - len + 6.2,
+    x,
+    y - len + 6.6,
+  ])
     .fill(colour)
-    .stroke({ color: OUTLINE, width: 1.3, join: 'round' });
-  g.rect(x - 1, baseY - h + 3, 2, 3.5).fill(0x4a3a28);
+    .stroke({ color: OUTLINE, width: 0.9, join: 'round' });
+  g.poly([x, y - len, x + 10, y - len + 2.4, x, y - len + 3]).fill({ color: 0xffffff, alpha: 0.3 });
 }
 
 function drawHarbor(g: Graphics, colour: number): void {
-  // basin, planks and a little sailing boat
-  g.ellipse(2, 12, 27, 9.5)
-    .fill({ color: 0x5ec3f0, alpha: 0.9 })
-    .stroke({ color: 0x1f6fa3, width: 1.4 });
-  g.moveTo(-18, 12)
-    .quadraticCurveTo(-13, 9.5, -8, 12)
-    .stroke({ color: 0xffffff, alpha: 0.7, width: 1.1 });
-  // pier
-  g.rect(-27, 5, 11, 3.2).fill(0x8a5a2b).stroke({ color: OUTLINE, width: 0.9 });
-  // boat
-  g.poly([8, 11, 24, 11, 21, 17, 11, 17]).fill(0x7a4a22).stroke({ color: OUTLINE, width: 1.1 });
-  g.moveTo(16, 11).lineTo(16, 0).stroke({ color: OUTLINE, width: 1.2 });
-  g.poly([16.8, 0.5, 16.8, 9.8, 24.5, 9.8]).fill(colour).stroke({ color: OUTLINE, width: 1 });
-  g.poly([15.2, 2.5, 15.2, 9.8, 9.5, 9.8]).fill(0xfaf6e8).stroke({ color: OUTLINE, width: 0.9 });
+  // basin: dark rim, deep water, lighter surface, ripples
+  g.ellipse(2, 12.6, 28, 10.2).fill({ color: 0x000000, alpha: 0.2 });
+  g.ellipse(2, 12, 27, 9.5).fill(0x2b84b8).stroke({ color: 0x174f78, width: 1.5 });
+  g.ellipse(1, 10.8, 24, 7).fill({ color: 0x6fd1f6, alpha: 0.75 });
+  g.ellipse(-6, 9, 11, 2.6).fill({ color: 0xffffff, alpha: 0.18 });
+  for (const [x, y] of [
+    [-18, 13],
+    [-2, 16],
+    [14, 8],
+  ] as const) {
+    g.moveTo(x - 4, y)
+      .quadraticCurveTo(x - 2, y - 2, x, y)
+      .quadraticCurveTo(x + 2, y + 2, x + 4, y)
+      .stroke({ color: 0xffffff, alpha: 0.65, width: 1 });
+  }
+  // pier with planks and posts
+  g.rect(-28, 5, 13, 3.4).fill(0x9a6a36).stroke({ color: OUTLINE, width: 0.9 });
+  for (let x = -26; x < -16; x += 3)
+    g.moveTo(x, 5.2).lineTo(x, 8.2).stroke({ color: 0x5a3a1a, width: 0.5 });
+  g.rect(-28.5, 4, 1.8, 6).fill(0x5a3a1a);
+  g.rect(-17, 4, 1.8, 6).fill(0x5a3a1a);
+  // boat: wooden hull with a lit strip, two sails
+  g.poly([7, 10.5, 25, 10.5, 21.6, 17.4, 10.4, 17.4])
+    .fill(0x7a4a22)
+    .stroke({ color: OUTLINE, width: 1.1, join: 'round' });
+  g.poly([7.6, 11.6, 24.4, 11.6, 23.6, 13, 8.4, 13]).fill({ color: 0xd8a060, alpha: 0.85 });
+  g.moveTo(16, 11).lineTo(16, -1).stroke({ color: OUTLINE, width: 1.3, cap: 'round' });
+  g.poly([16.8, -0.4, 16.8, 9.6, 25, 9.6])
+    .fill(colour)
+    .stroke({ color: OUTLINE, width: 1, join: 'round' });
+  g.poly([16.8, -0.4, 16.8, 9.6, 19.5, 9.6]).fill({ color: 0xffffff, alpha: 0.28 });
+  g.poly([15.2, 2.4, 15.2, 9.6, 9, 9.6])
+    .fill(0xfaf6e8)
+    .stroke({ color: OUTLINE, width: 0.9, join: 'round' });
+  g.poly([15.2, 2.4, 15.2, 9.6, 12.4, 9.6]).fill({ color: 0xd9cfae, alpha: 0.7 });
 }
 
 /** Settlement / city / castle, optionally with a harbour. `y` pivot is the vertex. */
@@ -163,31 +263,38 @@ export function drawStructure(
   castle: boolean,
   colour: number,
 ): void {
-  g.circle(0, 2, 17).fill({ color: 0x000000, alpha: 0.18 }); // soft ground shadow
+  // soft ground shadow, then a little patch of lighter ground to ground the building
+  g.ellipse(2.5, 9, 19, 7).fill({ color: 0x000000, alpha: 0.14 });
+  g.ellipse(2, 8, 15, 5.4).fill({ color: 0x000000, alpha: 0.2 });
   if (port) drawHarbor(g, colour);
   if (castle) {
-    // curtain wall with crenellations, gate and two towers
-    g.rect(-17, -10, 34, 20).fill(0xe0d2ad).stroke({ color: OUTLINE, width: 1.5 });
+    // stone curtain wall with courses, crenellations, gate and two towers
+    g.rect(-17, -10, 34, 20).fill(STONE).stroke({ color: OUTLINE, width: 1.5 });
+    g.rect(2, -9.2, 14.2, 18.4).fill({ color: STONE_SHADE, alpha: 0.7 });
+    for (let yy = -5; yy < 9; yy += 5)
+      g.moveTo(-16.2, yy).lineTo(16.2, yy).stroke({ color: 0x000000, width: 0.5, alpha: 0.18 });
     for (let i = -2; i <= 2; i++)
       g.rect(i * 6.5 - 2, -14, 4, 4.5)
-        .fill(0xe0d2ad)
+        .fill(i > 0 ? STONE_SHADE : STONE)
         .stroke({ color: OUTLINE, width: 1 });
-    g.roundRect(-4.5, 0, 9, 10, 4).fill(0x4a3a28);
+    g.roundRect(-4.5, 0, 9, 10, 4).fill(WOOD_DARK);
+    for (let xx = -2.4; xx <= 2.5; xx += 2.4)
+      g.moveTo(xx, 1).lineTo(xx, 10).stroke({ color: 0x8a6a40, width: 0.6, alpha: 0.8 });
     drawTower(g, -17, 10, 9, 30, colour);
     drawTower(g, 17, 10, 9, 30, colour);
-    // banner
-    g.moveTo(0, -14).lineTo(0, -29).stroke({ color: OUTLINE, width: 1.4 });
-    g.poly([0, -29, 11, -25.5, 0, -22]).fill(colour).stroke({ color: OUTLINE, width: 1 });
+    pennant(g, 0, -14, 15, colour);
     return;
   }
   if (kind === 'city') {
-    g.rect(-9, -2, 21, 11).fill(0xf3e7c8).stroke({ color: OUTLINE, width: 1.4 });
-    g.poly([-10.5, -2, 1.5, -12, 13.5, -2])
-      .fill(colour)
-      .stroke({ color: OUTLINE, width: 1.4, join: 'round' });
+    // great hall with two windows, a chimney house and a tower
+    g.rect(-9, -2, 21, 11).fill(WALL).stroke({ color: OUTLINE, width: 1.4 });
+    g.rect(5, -1.2, 6.6, 9.4).fill({ color: WALL_SHADE, alpha: 0.8 });
+    g.rect(-8.2, 6.6, 19.4, 1.6).fill({ color: 0x000000, alpha: 0.12 });
+    roof(g, 1.5, -2, 12.8, 11, colour);
     drawTower(g, -13, 9, 9, 20, colour);
-    g.rect(2, 2, 3.5, 3.5).fill(0x4a3a28);
-    g.rect(7, 2, 3.5, 3.5).fill(0x4a3a28);
+    window(g, 0.8, 3, 3.4, 3.8);
+    window(g, 7.4, 3, 3.4, 3.8);
+    g.roundRect(-3.4, 5.2, 3.6, 3.8, 1.4).fill(0x7a5230).stroke({ color: WOOD_DARK, width: 0.6 });
   } else {
     drawHouse(g, 0, 1, 15, 11, colour);
   }
@@ -201,7 +308,10 @@ export function drawOwnerBadge(
   x: number,
   y: number,
 ): void {
-  g.circle(x, y, 7.6).fill({ color: 0x14110d, alpha: 0.85 });
+  g.circle(x + 0.5, y + 1, 7.8).fill({ color: 0x000000, alpha: 0.3 });
+  g.circle(x, y, 7.6)
+    .fill({ color: 0x14110d, alpha: 0.9 })
+    .stroke({ color: 0xffffff, width: 0.8, alpha: 0.35 });
   drawMarker(g, shape, x, y, 4.6, colour);
 }
 
@@ -242,16 +352,34 @@ export function drawUnitGlyph(g: Graphics, type: UnitType): void {
 
 /** Badge plate for a unit type: a round disc for land units, a boat-shaped pill for ships. */
 function drawPlate(g: Graphics, type: UnitType, colour: number, r: number, line: number): void {
-  g.circle(0.8 * (r / 13.5), 1.6 * (r / 13.5), r * (isShip(type) ? 1.05 : 1)).fill({
-    color: 0x000000,
-    alpha: 0.3,
-  });
-  if (isShip(type)) {
+  const ship = isShip(type);
+  const k = r / 13.5;
+  const rr = r * (ship ? 1.05 : 1);
+  g.circle(0.8 * k, 2 * k, rr + 0.5).fill({ color: 0x000000, alpha: 0.32 });
+  if (ship) {
     g.roundRect(-r * 1.1, -r * 0.95, r * 2.2, r * 1.9, r * 0.75)
-      .fill(colour)
+      .fill(shade(colour, 0.7))
       .stroke({ color: 0xffffff, width: line });
+    g.roundRect(
+      -r * 1.1 + line,
+      -r * 0.95 + line * 0.6,
+      r * 2.2 - line * 2,
+      r * 1.9 - line * 2,
+      r * 0.68,
+    ).fill(colour);
+    g.roundRect(-r * 0.86, -r * 0.8, r * 1.72, r * 0.62, r * 0.3).fill({
+      color: 0xffffff,
+      alpha: 0.2,
+    });
+    // little waves along the keel
+    g.moveTo(-r * 0.7, r * 0.74)
+      .quadraticCurveTo(-r * 0.35, r * 0.52, 0, r * 0.74)
+      .quadraticCurveTo(r * 0.35, r * 0.96, r * 0.7, r * 0.74)
+      .stroke({ color: 0xffffff, width: 0.9 * Math.max(k, 0.7), alpha: 0.5 });
   } else {
-    g.circle(0, 0, r).fill(colour).stroke({ color: 0xffffff, width: line });
+    g.circle(0, 0, r).fill(shade(colour, 0.7)).stroke({ color: 0xffffff, width: line });
+    g.circle(0, -r * 0.06, r - line * 0.9).fill(colour);
+    g.ellipse(0, -r * 0.52, r * 0.62, r * 0.32).fill({ color: 0xffffff, alpha: 0.22 });
   }
 }
 
@@ -259,6 +387,14 @@ function drawBadgeInto(parent: Container, type: UnitType, colour: number, scale:
   const plate = new Graphics();
   drawPlate(plate, type, colour, 13.5 * scale, 1.8 * Math.max(scale, 0.7));
   parent.addChild(plate);
+  // dark drop shadow of the glyph (same shared geometry, tinted), then the glyph itself
+  const sh = new Graphics();
+  drawUnitGlyph(sh, type);
+  sh.tint = 0x000000;
+  sh.alpha = 0.38;
+  sh.scale.set(sh.scale.x * scale * 1.08);
+  sh.position.set(0.7 * scale, 0.9 * scale);
+  parent.addChild(sh);
   const glyph = new Graphics();
   drawUnitGlyph(glyph, type);
   glyph.scale.set(glyph.scale.x * scale * 1.08);
@@ -354,13 +490,21 @@ export function stackTotal(units: Partial<Record<UnitType, number>>): number {
 // ---------- robber ----------
 
 export function drawRobber(g: Graphics): void {
-  g.ellipse(0, 12, 11, 4).fill({ color: 0x000000, alpha: 0.35 });
-  g.poly([-9, 12, -5, -2, 5, -2, 9, 12])
-    .fill(0x2a2a33)
-    .stroke({ color: 0xffffff, width: 1.3, alpha: 0.85, join: 'round' });
-  g.circle(0, -8, 6.2).fill(0x2a2a33).stroke({ color: 0xffffff, width: 1.3, alpha: 0.85 });
-  g.circle(-2.2, -8.5, 1.1).fill(0xffe27a);
-  g.circle(2.2, -8.5, 1.1).fill(0xffe27a);
+  g.ellipse(0, 12.5, 12, 4.2).fill({ color: 0x000000, alpha: 0.38 });
+  // cloak: dark body with lit left edge and a pale rim so it stands out on any terrain
+  const rim = { color: 0xffffff, width: 1.3, alpha: 0.85, join: 'round' } as const;
+  g.poly([-10, 12.5, -5.5, -2, 5.5, -2, 10, 12.5]).fill(0x2a2a33).stroke(rim);
+  g.poly([-10, 12.5, -5.5, -2, -1.5, -2, -3, 12.5]).fill({ color: 0x5a5a6c, alpha: 0.55 });
+  g.poly([3, 12.5, 2.6, -1, 5.5, -2, 10, 12.5]).fill({ color: 0x000000, alpha: 0.3 });
+  g.moveTo(-6, 6).quadraticCurveTo(0, 9, 6, 6).stroke({ color: 0x000000, width: 1, alpha: 0.35 });
+  // hood and face
+  g.circle(0, -8, 6.6).fill(0x2a2a33).stroke(rim);
+  g.circle(-1.8, -9.6, 2.6).fill({ color: 0x5a5a6c, alpha: 0.5 });
+  g.ellipse(0, -7.6, 3.9, 3).fill(0x0e0e12);
+  for (const x of [-1.9, 1.9]) {
+    g.circle(x, -7.8, 1.5).fill({ color: 0xffe27a, alpha: 0.35 });
+    g.circle(x, -7.8, 0.95).fill(0xffe27a);
+  }
 }
 
 // ---------- overlays ----------

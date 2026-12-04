@@ -13,7 +13,8 @@ import type { Renderer } from 'pixi.js';
 import { hexNeighbours, hexToPixel } from '@catan/shared';
 import type { Terrain } from '@catan/shared';
 import { HEX_SIZE } from './geometry';
-import { COLOURS, EMOJI_FONT, TERRAIN_STYLE, TEXT_FONT, seededRandom } from './palette';
+import { drawIllustration } from './terrainArt';
+import { COLOURS, TERRAIN_STYLE, TEXT_FONT, seededRandom } from './palette';
 
 const S = HEX_SIZE;
 const SQRT3 = Math.sqrt(3);
@@ -197,6 +198,28 @@ function makeTile(renderer: Renderer, terrain: Terrain, variant: number): Textur
   const root = new Container();
   const g = new Graphics();
   g.poly(hexPoints(cx, cy, S + 0.7)).fill(gradient(st.top, st.bottom));
+  // soft light from the top left, then darker edges (inner vignette)
+  g.poly(hexPoints(cx, cy, S + 0.7)).fill(
+    new FillGradient({
+      type: 'radial',
+      center: { x: 0.36, y: 0.28 },
+      innerRadius: 0,
+      outerCenter: { x: 0.36, y: 0.28 },
+      outerRadius: 0.85,
+      colorStops: [
+        { offset: 0, color: 'rgba(255,255,255,0.24)' },
+        { offset: 1, color: 'rgba(255,255,255,0)' },
+      ],
+      textureSpace: 'local',
+    }),
+  );
+  for (const [inset, alpha] of [
+    [2, 0.16],
+    [5, 0.09],
+    [8.5, 0.05],
+  ] as const) {
+    g.poly(hexPoints(cx, cy, S - inset)).stroke({ color: st.edge, alpha, width: 4 });
+  }
   drawDecor(g, terrain, cx, cy, variant);
   if (terrain === 'sea') {
     g.poly(hexPoints(cx, cy, S - 0.5)).stroke({ color: 0xffffff, alpha: 0.07, width: 1 });
@@ -204,17 +227,9 @@ function makeTile(renderer: Renderer, terrain: Terrain, variant: number): Textur
     // soft bevel: light inner rim, dark outer outline
     g.poly(hexPoints(cx, cy, S - 3.5)).stroke({ color: 0xffffff, alpha: 0.22, width: 1.6 });
     g.poly(hexPoints(cx, cy, S - 0.4)).stroke({ color: st.edge, alpha: 0.7, width: 1.8 });
+    drawIllustration(g, terrain, cx, cy - 13);
   }
   root.addChild(g);
-  if (st.emoji) {
-    const emoji = new Text({
-      text: st.emoji,
-      style: { fontFamily: EMOJI_FONT, fontSize: terrain === 'desert' ? 26 : 30 },
-    });
-    emoji.anchor.set(0.5);
-    emoji.position.set(cx, cy - 13);
-    root.addChild(emoji);
-  }
   return bake(renderer, root, TILE_W, TILE_H);
 }
 
@@ -227,8 +242,11 @@ function makeToken(renderer: Renderer, n: number): Texture {
   const root = new Container();
   const g = new Graphics();
   g.circle(c + 0.8, c + 1.4, TOKEN_R).fill({ color: 0x000000, alpha: 0.28 });
-  g.circle(c, c, TOKEN_R).fill(COLOURS.paper).stroke({ color: 0x6b4f2a, width: 1.5 });
-  g.circle(c, c, TOKEN_R - 3).stroke({ color: 0x6b4f2a, alpha: 0.25, width: 0.8 });
+  g.circle(c, c, TOKEN_R).fill(COLOURS.paper).stroke({ color: 0x5a4020, width: 1.6 });
+  g.circle(c, c, TOKEN_R - 1.6).fill({ color: 0xe3d3a6, alpha: 0.55 });
+  g.circle(c, c - 0.5, TOKEN_R - 2.6).fill(0xfaf2da);
+  g.circle(c, c, TOKEN_R - 2.6).stroke({ color: 0x6b4f2a, alpha: 0.3, width: 0.8 });
+  g.ellipse(c - 2, c - 8, 8, 3.6).fill({ color: 0xffffff, alpha: 0.5 });
   const pips = 6 - Math.abs(7 - n);
   const pipColour = hot ? COLOURS.hot : 0x3a2f22;
   for (let i = 0; i < pips; i++) {
