@@ -14,6 +14,7 @@ import {
   ARCHETYPES,
   type Archetype,
   type Command,
+  type StructureKind,
   type Bag,
   type BalanceConfig,
   type PlayerView,
@@ -244,4 +245,60 @@ export function upgradeRows(
     ];
   }
   return [];
+}
+
+export const ARCHETYPE_ICON: Record<Archetype, string> = {
+  port: '⚓',
+  fortress: '🛡️',
+  trade: '🪙',
+  gathering: '🌾',
+};
+
+/** Level order of the ladder, for the progress bar. */
+export const LADDER: readonly StructureKind[] = ['settlement', 'village', 'city', 'capital'];
+
+/** "3 / 4 / 5": the archetype's value at village, city and capital. */
+export function archetypeTriple(archetype: Archetype, config: BalanceConfig = balance): string {
+  const a = config.archetypes;
+  const pick = (p: { village: number; city: number; capital: number }) =>
+    `${p.village} / ${p.city} / ${p.capital}`;
+  switch (archetype) {
+    case 'port':
+      return pick(a.port.fleetCap);
+    case 'fortress':
+      return pick(a.fortress.defense);
+    case 'trade':
+      return pick(a.trade.protectedCards);
+    case 'gathering':
+      return `+${a.gathering.production.village} / +${a.gathering.production.city} / +${a.gathering.production.capital}`;
+  }
+}
+
+/** What the archetype does at exactly this level, in one sentence. */
+export function archetypeNow(
+  archetype: Archetype,
+  kind: StructureKind,
+  config: BalanceConfig = balance,
+): string {
+  const a = config.archetypes;
+  const lv = kind === 'settlement' ? 'village' : kind;
+  switch (archetype) {
+    case 'port':
+      return t('archetype.now.port', { n: a.port.fleetCap[lv] });
+    case 'fortress':
+      return t('archetype.now.fortress', { n: a.fortress.defense[lv] });
+    case 'trade':
+      return t('archetype.now.trade', {
+        n: a.trade.protectedCards[lv],
+        d: a.trade.devCardDraw[lv],
+      });
+    case 'gathering':
+      return t('archetype.now.gathering', { n: a.gathering.production[lv] });
+  }
+}
+
+/** The plain stats line of one building level (same numbers as the Help table). */
+export function levelLine(kind: StructureKind, config: BalanceConfig = balance): string {
+  const s = config.structures[kind];
+  return t(`rules.fx.${kind}`, { vp: s.vp, supply: s.supply, vision: s.vision });
 }

@@ -97,9 +97,12 @@ const en = {
   'tut.settlement.title': 'Build a settlement',
   'tut.settlement.body':
     'A settlement costs {cost}. It needs one of your roads next to it and must be at least two edges away from every other settlement: the distance rule. Choose Settlement and click the glowing spot.',
+  'tut.archetypes.title': 'Buildings grow in four steps',
+  'tut.archetypes.body':
+    'Settlement, Village, City, Capital (only one). When a settlement becomes a village you choose one archetype for good: Port (ships, harbour trade), Fortress (defence, supply), Trade (cards safe from the robber, better development cards) or Gathering (more resources). Select a building to see its ladder and what it does.',
   'tut.city.title': 'Make it a port village',
   'tut.city.body':
-    'Click your first settlement, then Upgrade: Village: Port ({cost}). A village picks one archetype for good: Port (ships and harbour trade), Fortress (defence), Trade (safe cards) or Gathering (more resources). Your coast makes Port a good choice.',
+    'Click your first settlement, then press Upgrade ({cost}) and pick the Port card. A village picks one archetype for good: Port (ships and harbour trade), Fortress (defence), Trade (safe cards) or Gathering (more resources). Your coast makes Port a good choice.',
 
   'tut.hand.title': 'Your hand',
   'tut.hand.body':
@@ -123,7 +126,7 @@ const en = {
 
   'tut.port.title': 'Upgrade to a city',
   'tut.port.body':
-    'Select your village again and choose Upgrade: City ({cost}). A city pays double, sees farther, holds more troops and keeps its archetype. Later one city can become your only capital.',
+    'Select your village again and press Upgrade ({cost}). A city pays double, sees farther, holds more troops and keeps its archetype. Later one city can become your only capital.',
   'tut.harbor.title': 'Harbour trade',
   'tut.harbor.body':
     'With a port the bank asks only {ratio} cards for 1. Trade again and feel the difference.',
@@ -286,9 +289,12 @@ const de: Record<TutKey, string> = {
   'tut.settlement.title': 'Baue eine Siedlung',
   'tut.settlement.body':
     'Eine Siedlung kostet {cost}. Sie braucht eine eigene Straße daneben und muss mindestens zwei Kanten von jeder anderen Siedlung entfernt sein: die Abstandsregel. Wähle Siedlung und klicke auf den leuchtenden Platz.',
+  'tut.archetypes.title': 'Gebäude wachsen in vier Stufen',
+  'tut.archetypes.body':
+    'Siedlung, Dorf, Stadt, Hauptstadt (nur eine). Wird eine Siedlung zum Dorf, wählst du einen Archetyp für immer: Hafen (Schiffe, Hafenhandel), Festung (Verteidigung, Nachschub), Handel (Karten sicher vor dem Räuber, bessere Entwicklungskarten) oder Sammler (mehr Rohstoffe). Wähle ein Gebäude, um seine Leiter und Wirkung zu sehen.',
   'tut.city.title': 'Mach sie zum Hafendorf',
   'tut.city.body':
-    'Klicke auf deine erste Siedlung, dann auf Ausbauen: Dorf: Hafen ({cost}). Ein Dorf wählt einen Archetyp für immer: Hafen (Schiffe und Handel), Festung (Verteidigung), Handel (sichere Karten) oder Sammler (mehr Rohstoffe). Deine Küste passt zum Hafen.',
+    'Klicke auf deine erste Siedlung, dann auf Ausbauen ({cost}) und wähle die Karte Hafen. Ein Dorf wählt einen Archetyp für immer: Hafen (Schiffe und Handel), Festung (Verteidigung), Handel (sichere Karten) oder Sammler (mehr Rohstoffe). Deine Küste passt zum Hafen.',
 
   'tut.hand.title': 'Deine Hand',
   'tut.hand.body':
@@ -312,7 +318,7 @@ const de: Record<TutKey, string> = {
 
   'tut.port.title': 'Baue zur Stadt aus',
   'tut.port.body':
-    'Wähle dein Dorf erneut und klicke auf Ausbauen: Stadt ({cost}). Eine Stadt zahlt doppelt, sieht weiter, fasst mehr Truppen und behält ihren Archetyp. Später kann eine Stadt deine einzige Hauptstadt werden.',
+    'Wähle dein Dorf erneut und klicke auf Ausbauen ({cost}). Eine Stadt zahlt doppelt, sieht weiter, fasst mehr Truppen und behält ihren Archetyp. Später kann eine Stadt deine einzige Hauptstadt werden.',
   'tut.harbor.title': 'Hafenhandel',
   'tut.harbor.body':
     'Mit einem Hafen will die Bank nur {ratio} Karten für 1. Tausche noch einmal und spüre den Unterschied.',

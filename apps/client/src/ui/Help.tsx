@@ -134,6 +134,8 @@ function UnitTable({
           <th>{t('rules.mp')}</th>
           <th>{t('rules.vision')}</th>
           <th>{ships ? t('rules.cargo') : t('rules.supply')}</th>
+          <th>{t('rules.where')}</th>
+          <th>{t('rules.role')}</th>
         </tr>
       </thead>
       <tbody>
@@ -148,11 +150,41 @@ function UnitTable({
               <td>{st.mp}</td>
               <td>{st.vision}</td>
               <td>{ships ? (st.cargoSupply ?? '-') : (st.supply ?? '-')}</td>
+              <td>{t(unitWhere(u))}</td>
+              <td>{t(`unit.role.${u}`)}</td>
             </tr>
           );
         })}
       </tbody>
     </table>
+  );
+}
+
+function unitWhere(u: UnitType) {
+  if (u === 'galleon') return 'unit.where.portCity' as const;
+  if ((SHIP_UNITS as readonly UnitType[]).includes(u)) return 'unit.where.port' as const;
+  return u === 'cavalry' || u === 'siege'
+    ? ('unit.where.city' as const)
+    : ('unit.where.any' as const);
+}
+
+/** "Cavalry against Archer: x1.5" for every pair in config.combat.counters. */
+function Counters() {
+  const lines: string[] = [];
+  for (const [a, row] of Object.entries(balance.combat.counters)) {
+    for (const [b, m] of Object.entries(row ?? {})) {
+      lines.push(t('rules.counter', { a: unitName(a as UnitType), b: unitName(b as UnitType), m }));
+    }
+  }
+  return (
+    <>
+      <h4>{t('rules.counters')}</h4>
+      <ul className="rules-list">
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -207,6 +239,7 @@ export function CheatSheet() {
           <>
             <UnitTable title={t('rules.landUnits')} units={LAND_UNITS} />
             <UnitTable title={t('rules.ships')} units={SHIP_UNITS} ships />
+            <Counters />
           </>
         )}
         {tab === 'combat' && <CombatBasics />}

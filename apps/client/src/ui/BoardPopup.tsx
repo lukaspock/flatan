@@ -2,6 +2,7 @@
 // (to the right of where you clicked), so you never have to travel to the action bar on the right.
 // It shows the same legal actions as the action bar; Esc or a click on empty ground closes it.
 import { balance, RESOURCES, type LegalAction } from '@catan/shared';
+import { createPortal } from 'react-dom';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { leaveGhostRef } from './useLeaveGhost';
 import type { Selection } from '@catan/shared';
@@ -9,6 +10,8 @@ import { useGame } from '../store/game';
 import { useSession } from '../store/session';
 import { translateServerText as tr } from '../i18n.serverText';
 import { actionsFor, isRobberPhase } from './derive';
+import { ArchetypeDialog, costEmoji } from './StructurePanel';
+import { upgradeRows } from './structures';
 import { RES_EMOJI } from './emoji';
 import { t } from './text';
 
@@ -47,9 +50,13 @@ export function BoardPopup({ anchor }: { anchor: Anchor | null }) {
       Math.max(MARGIN, box.clientHeight - el.offsetHeight - MARGIN),
     );
     setPos((p) => (p && p.left === left && p.top === top ? p : { left, top }));
-  }, [anchor, shown.length, selection]);
+  }, [anchor, shown.length, selection, pending]);
 
-  if (!view || !anchor || shown.length === 0) return null;
+  const upgrade =
+    view && selection?.kind === 'vertex' && !pending && !view.winner && !isRobberPhase(view)
+      ? upgradeRows(view, selection.id)
+      : [];
+  if (!view || !anchor || (shown.length === 0 && upgrade.length === 0)) return null;
   return (
     <div
       ref={setBox}
@@ -62,6 +69,7 @@ export function BoardPopup({ anchor }: { anchor: Anchor | null }) {
       }}
       onPointerDown={(e) => e.stopPropagation()}
     >
+      {upgrade.length > 0 && <UpgradeButton rows={upgrade} busy={inFlight > 0} />}
       {shown.map((a, i) => (
         <PopupButton key={`${a.command.type}-${i}`} action={a} busy={inFlight > 0} />
       ))}
@@ -78,38 +86,22 @@ function popupActions(
   if (!view || !selection || placing || view.winner) return [];
   if (selection.kind !== 'vertex' && selection.kind !== 'edge') return [];
   if (isRobberPhase(view)) return [];
-  // recruiting has its own panel with unit stats: keep it out of the little popup
-  return actionsFor(view, selection).filter((a) => a.command.type !== 'recruit');
+  // recruiting stays in the structure panel; upgrades get their own single button above
+  return actionsFor(view, selection).filter(
+    (a) => a.command.type !== 'recruit' && !a.command.type.startsWith('upgrade:'),
+  );
 }
 
-const VILLAGE_MENU = {
-  port: 'villagePort',
-  fortress: 'villageFortress',
-  trade: 'villageTrade',
-  gathering: 'villageGathering',
-} as const;
-type MenuKey =
-  (typeof VILLAGE_MENU)[keyof typeof VILLAGE_MENU] | 'road' | 'settlement' | 'city' | 'capital';
 const COST_KEY = {
   'build:road': 'road',
   'build:settlement': 'settlement',
-  'upgrade:city': 'city',
-  'upgrade:capital': 'capital',
 } as const;
 
 /** A compact button: what it builds, with the materials it costs small next to it (no numbers). */
 function PopupButton({ action, busy }: { action: LegalAction; busy: boolean }) {
   const send = useGame((s) => s.send);
-  const cmd = action.command;
-  const key: MenuKey | undefined =
-    cmd.type === 'upgrade:village'
-      ? VILLAGE_MENU[cmd.archetype]
-      : COST_KEY[cmd.type as keyof typeof COST_KEY];
-  const cost = key
-    ? balance.costs[
-        key.startsWith('village') ? 'village' : (key as 'road' | 'settlement' | 'city' | 'capital')
-      ]
-    : undefined;
+  const key = COST_KEY[action.command.type as keyof typeof COST_KEY];
+  const cost = key ? balance.costs[key] : undefined;
   const mats = cost ? RESOURCES.filter((r) => (cost[r] ?? 0) > 0) : [];
   const text = tr(action.label);
   return (
@@ -134,5 +126,48 @@ function PopupButton({ action, busy }: { action: LegalAction; busy: boolean }) {
         </span>
       )}
     </button>
+  );
+}
+
+/** One "Upgrade" action with the price in emojis; a settlement opens the archetype cards. */
+function UpgradeButton({ rows, busy }: { rows: ReturnType<typeof upgradeRows>; busy: boolean }) {
+  const send = useGame((s) => s.send);
+  const [choosing, setChoosing] = useState(false);
+  const first = rows[0];
+  if (!first) return null;
+  const pickVillage = first.command.type === 'upgrade:village';
+  const usable = rows.some((r) => r.enabled);
+  const reason = rows.find((r) => !r.enabled && r.reason && !r.reason.includes('coast'))?.reason;
+  const target = pickVillage ? t('menu.village') : t(`menu.${first.id}`);
+  const done = () => useGame.getState().select(null);
+  return (
+    <>
+      <button
+        className="popup-btn"
+        role="menuitem"
+        disabled={!usable || busy}
+        title={usable ? first.perk : reason}
+        onClick={() => {
+          if (pickVillage) setChoosing(true);
+          else void send(first.command).then((ack) => ack.ok && done());
+        }}
+      >
+        <span className="popup-name">
+          ⬆ {t('menu.upgrade')} → {target}
+        </span>
+        <span className="popup-mats">{costEmoji(first.cost)}</span>
+      </button>
+      {choosing &&
+        createPortal(
+          <ArchetypeDialog
+            rows={rows}
+            onClose={() => {
+              setChoosing(false);
+              done();
+            }}
+          />,
+          document.body,
+        )}
+    </>
   );
 }

@@ -6,7 +6,6 @@ import { useGame, type Pending } from '../store/game';
 import { useSession } from '../store/session';
 import {
   BUILD_ITEMS,
-  UPGRADE_ITEMS,
   affordable,
   buildCommand,
   canBuildNow,
@@ -107,7 +106,6 @@ export function BuildMenu() {
   return (
     <div className="build-menu">
       {group(t('menu.build'), BUILD_ITEMS)}
-      {!ownStructure && group(t('menu.upgrade'), UPGRADE_ITEMS)}
       <div className="menu-foot">
         <span>{t('menu.recruit')}</span>
         <InfoTip text={t('menu.recruitHint')} />

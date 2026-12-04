@@ -1,13 +1,33 @@
-// Panel for one of my settlements / cities: upgrades (village archetype, city, capital) and the recruit
-// menu. Entries that cannot be used show WHY in plain language instead of just being greyed out.
-import { balance, type Bag, type PlayerView, type UnitType, type VertexId } from '@catan/shared';
+// Panel for one of my settlements / cities: the ladder and the recruit menu (upgrades live in the board popup).
+//  Entries that cannot be used show WHY in plain language instead of just being greyed out.
+import {
+  RESOURCES,
+  balance,
+  type Archetype,
+  type Bag,
+  type PlayerView,
+  type UnitType,
+  type VertexId,
+} from '@catan/shared';
 import { useState } from 'react';
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
 import { describeBag, unitName } from './derive';
-import { fleetMeter, recruitRows, supplyMeter, upgradeRows, type Meter } from './structures';
+import {
+  ARCHETYPE_ICON,
+  LADDER,
+  archetypeNow,
+  archetypeTriple,
+  levelLine,
+  fleetMeter,
+  recruitRows,
+  supplyMeter,
+  type Meter,
+  type UpgradeRow,
+} from './structures';
+import { Dialog } from './Dialog';
+import { RES_EMOJI } from './emoji';
 import { HoverTip } from './HoverTip';
-import { InfoTip } from './InfoTip';
 import { t } from './text';
 import { UnitIcon } from './UnitIcon';
 
@@ -32,13 +52,13 @@ function MeterBar({ label, meter, hint }: { label: string; meter: Meter; hint: s
 const tipFor = (cost: Bag, text: string) => `${text} ${t('tip.cost', { cost: describeBag(cost) })}`;
 const tipRecruit = (unit: UnitType) => {
   const u = balance.units[unit];
-  return t('tip.recruit', {
+  return `${t('tip.recruit', {
     name: unitName(unit),
     atk: u.atk,
     def: u.def,
     mp: u.mp,
     supply: u.supply ?? u.cargoSupply ?? 0,
-  });
+  })} ${t(`unit.role.${unit}`)}`;
 };
 
 const statLine = (unit: UnitType) => {
@@ -46,42 +66,77 @@ const statLine = (unit: UnitType) => {
   return t('recruit.stats', { atk: u.atk, def: u.def, mp: u.mp });
 };
 
-function Upgrades({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
-  const { send, inFlight } = useGame();
-  const rows = upgradeRows(view, vertex);
+/** Where this building stands on the ladder, what it does now and what its archetype adds. */
+function Ladder({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
+  const s = view.structures[vertex];
+  if (!s) return null;
+  const at = LADDER.indexOf(s.kind);
   return (
-    <div className="menu-group">
-      <h3 className="with-info">
-        {t('menu.upgrade')}
-        <InfoTip>
-          {rows.map((row) => (
-            <span key={row.id} className="tip-line">
-              <strong>{t(`menu.${row.id}`)}:</strong> {row.perk}
-              {!row.done && row.reason ? ` ${row.reason}` : ''}
-            </span>
-          ))}
-        </InfoTip>
-      </h3>
-      <ul className="rows">
-        {rows.map((row) => (
-          <li key={row.id} className={row.done ? 'row-done' : ''}>
-            <button
-              className="menu-entry"
-              disabled={!row.enabled || inFlight > 0}
-              onClick={() => void send(row.command)}
-            >
-              <span>
-                {row.done ? '✓ ' : ''}
-                {t(`menu.${row.id}`)}
-              </span>
-              <span className="muted small">
-                {row.done ? t('upgrade.done') : describeBag(row.cost)}
-              </span>
-            </button>
+    <div className="ladder-box" data-testid="ladder">
+      <ol className="ladder" aria-label={t('ladder.title')}>
+        {LADDER.map((k, i) => (
+          <li key={k} className={i < at ? 'is-past' : i === at ? 'is-now' : 'is-next'}>
+            {t(`menu.${k}`)}
           </li>
         ))}
-      </ul>
+      </ol>
+      <p className="small">{levelLine(s.kind)}</p>
+      {s.archetype && (
+        <p className="small archetype-now">
+          <span aria-hidden>{ARCHETYPE_ICON[s.archetype]}</span>{' '}
+          <strong>{t(`archetype.${s.archetype}`)}:</strong> {archetypeNow(s.archetype, s.kind)}
+        </p>
+      )}
     </div>
+  );
+}
+
+export const costEmoji = (cost: Bag) =>
+  RESOURCES.filter((r) => (cost[r] ?? 0) > 0)
+    .map((r) => `${RES_EMOJI[r]}${cost[r]}`)
+    .join(' ');
+
+/** Choose the archetype of a new village: one card each, permanent. */
+export function ArchetypeDialog({ rows, onClose }: { rows: UpgradeRow[]; onClose: () => void }) {
+  const { send, inFlight } = useGame();
+  return (
+    <Dialog titleId="arch-title" onClose={onClose} wide>
+      <h2 id="arch-title">{t('upgrade.chooseTitle')}</h2>
+      <p className="small muted">
+        {t('ladder.permanent')} ({t('ladder.levels')})
+      </p>
+      <div className="arch-cards arch-cards-big">
+        {rows.map((row) => {
+          const archetype = (row.command as { archetype: Archetype }).archetype;
+          return (
+            <button
+              key={row.id}
+              className="arch-card"
+              disabled={!row.enabled || inFlight > 0}
+              title={row.perk}
+              onClick={() =>
+                void send(row.command).then((ack) => {
+                  if (ack.ok) onClose();
+                })
+              }
+            >
+              <span className="arch-icon" aria-hidden>
+                {ARCHETYPE_ICON[archetype]}
+              </span>
+              <strong>{t(`archetype.${archetype}`)}</strong>
+              <span className="small">{t(`archetype.desc.${archetype}`)}</span>
+              <span className="small muted">
+                {t(`archetype.triple.${archetype}`, { x: archetypeTriple(archetype) })}
+              </span>
+              {row.reason && <span className="small reason">{row.reason}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="dialog-actions">
+        <button onClick={onClose}>{t('act.cancel')}</button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -122,6 +177,7 @@ function Recruit({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
                   <span>{unitName(row.unit)}</span>
                   <span className="small">{describeBag(row.cost)}</span>
                   <span className="muted small">{statLine(row.unit)}</span>
+                  <span className="muted small role-line">{t(`unit.role.${row.unit}`)}</span>
                 </span>
               </button>
             </HoverTip>
@@ -148,7 +204,7 @@ export function StructurePanel({ vertex }: { vertex: VertexId }) {
   return (
     <div className="structure-panel" data-testid="structure-panel">
       <h3>{name}</h3>
-      <Upgrades view={view} vertex={vertex} />
+      <Ladder view={view} vertex={vertex} />
       <Recruit view={view} vertex={vertex} />
     </div>
   );

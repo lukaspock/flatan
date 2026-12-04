@@ -2,17 +2,50 @@
 // steal from when several players have a building next to it.
 import { useGame } from '../store/game';
 import { useSession } from '../store/session';
-import { isRobberTarget, victimsAtHex } from './derive';
+import { RESOURCES, type Res } from '@catan/shared';
+import { isRobberTarget, resName, victimsAtHex } from './derive';
 import { Marker } from './Marker';
 import { t } from './text';
 
 export function RobberPicker() {
   const view = useSession((s) => s.view);
-  const { selection, send, inFlight } = useGame();
+  const { selection, send, inFlight, select } = useGame();
   if (!view) return null;
 
   if (selection?.kind !== 'hex' || !isRobberTarget(view, selection.id)) {
-    return <p className="hint">{t('robber.hint')}</p>;
+    // Suggestions: hexes next to opponents who hold cards (best targets first).
+    const suggestions = Object.entries(view.explored)
+      .filter(([id]) => isRobberTarget(view, id))
+      .map(([id, hex]) => ({ id, hex, victims: victimsAtHex(view, id) }))
+      .filter((s) => s.victims.length > 0)
+      .sort((a, b) => b.victims.length - a.victims.length)
+      .slice(0, 6);
+    return (
+      <div className="robber-picker" data-testid="robber-picker">
+        <h3>{t('robber.banner.title')}</h3>
+        <p className="hint">{t('robber.hint')}</p>
+        {suggestions.length > 0 && (
+          <>
+            <p className="muted small">{t('robber.suggest')}</p>
+            {suggestions.map((s) => (
+              <button
+                key={s.id}
+                className="victim"
+                onClick={() => select({ kind: 'hex', id: s.id })}
+              >
+                <span>
+                  {(RESOURCES as readonly string[]).includes(s.hex.terrain)
+                    ? resName(s.hex.terrain as Res)
+                    : s.hex.terrain}
+                  {s.hex.number ? ` ${s.hex.number}` : ''}
+                </span>
+                <span className="muted small">{s.victims.map((p) => p.name).join(', ')}</span>
+              </button>
+            ))}
+          </>
+        )}
+      </div>
+    );
   }
   const hex = selection.id;
   const victims = victimsAtHex(view, hex);

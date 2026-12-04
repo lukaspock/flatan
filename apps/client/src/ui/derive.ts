@@ -97,22 +97,7 @@ export function isRobberTarget(view: PlayerView, hexId: string): boolean {
 // ---------- action lists ----------
 
 /** What a menu entry means: which command it sends for a given target. */
-export type BuildKind =
-  | 'road'
-  | 'settlement'
-  | 'villagePort'
-  | 'villageFortress'
-  | 'villageTrade'
-  | 'villageGathering'
-  | 'city'
-  | 'capital';
-
-const VILLAGE_KIND_ARCHETYPE = {
-  villagePort: 'port',
-  villageFortress: 'fortress',
-  villageTrade: 'trade',
-  villageGathering: 'gathering',
-} as const;
+export type BuildKind = 'road' | 'settlement';
 
 export interface BuildItem {
   kind: BuildKind;
@@ -125,14 +110,6 @@ export const BUILD_ITEMS: BuildItem[] = [
   { kind: 'road', target: 'edge', cost: balance.costs.road },
   { kind: 'settlement', target: 'vertex', cost: balance.costs.settlement },
 ];
-export const UPGRADE_ITEMS: BuildItem[] = [
-  { kind: 'villagePort', target: 'vertex', cost: balance.costs.village },
-  { kind: 'villageFortress', target: 'vertex', cost: balance.costs.village },
-  { kind: 'villageTrade', target: 'vertex', cost: balance.costs.village },
-  { kind: 'villageGathering', target: 'vertex', cost: balance.costs.village },
-  { kind: 'city', target: 'vertex', cost: balance.costs.city },
-  { kind: 'capital', target: 'vertex', cost: balance.costs.capital },
-];
 
 export function buildCommand(kind: BuildKind, id: string): Command {
   switch (kind) {
@@ -140,12 +117,6 @@ export function buildCommand(kind: BuildKind, id: string): Command {
       return { type: 'build:road', edge: id };
     case 'settlement':
       return { type: 'build:settlement', vertex: id };
-    case 'city':
-      return { type: 'upgrade:city', vertex: id };
-    case 'capital':
-      return { type: 'upgrade:capital', vertex: id };
-    default:
-      return { type: 'upgrade:village', vertex: id, archetype: VILLAGE_KIND_ARCHETYPE[kind] };
   }
 }
 

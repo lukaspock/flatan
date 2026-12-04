@@ -12,6 +12,8 @@ import { HandBar } from '../ui/HandBar';
 import { LogDock } from '../ui/LogDock';
 import { Scoreboard } from '../ui/Scoreboard';
 import { OfferBanner, TradeDrawer } from '../ui/TradeDrawer';
+import { RobberBanner } from '../ui/RobberBanner';
+import { StructureTip } from '../ui/StructureTip';
 import { TopBar } from '../ui/TopBar';
 import { t } from '../ui/text';
 import '../ui/game.css';
@@ -41,6 +43,8 @@ export function Game() {
           <DiceStage />
           <CombatToasts />
           <OfferBanner />
+          <RobberBanner />
+          <StructureTip />
         </div>
         <aside className="game-right">
           <ActionBar />

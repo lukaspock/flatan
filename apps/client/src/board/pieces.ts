@@ -327,6 +327,54 @@ export function drawStructure(
   archetype: Archetype | undefined,
   colour: number,
 ): void {
+  drawStructureBody(g, kind, archetype, colour);
+  if (archetype) drawArchetypeBadge(g, archetype, 22, -16);
+}
+
+const BADGE_COLOUR: Record<Archetype, number> = {
+  port: 0x2f7fb8,
+  fortress: 0x6b6f7a,
+  trade: 0xd9a62e,
+  gathering: 0x5e9f44,
+};
+
+/** Small round emblem (anchor, shield, coin, wheat) so the archetype reads at any zoom. */
+function drawArchetypeBadge(g: Graphics, archetype: Archetype, x: number, y: number): void {
+  g.circle(x + 0.5, y + 1, 7.6).fill({ color: 0x000000, alpha: 0.3 });
+  g.circle(x, y, 7.2).fill(BADGE_COLOUR[archetype]).stroke({ color: 0xffffff, width: 1 });
+  const w = 0xffffff;
+  if (archetype === 'port') {
+    g.circle(x, y - 3, 1.3).stroke({ color: w, width: 1 });
+    g.moveTo(x, y - 1.7)
+      .lineTo(x, y + 3.6)
+      .stroke({ color: w, width: 1.2 });
+    g.moveTo(x - 2.2, y)
+      .lineTo(x + 2.2, y)
+      .stroke({ color: w, width: 1.1 });
+    g.moveTo(x - 3.4, y + 1.2)
+      .quadraticCurveTo(x, y + 6, x + 3.4, y + 1.2)
+      .stroke({ color: w, width: 1.1 });
+  } else if (archetype === 'fortress') {
+    g.poly([x - 3, y - 3.6, x + 3, y - 3.6, x + 3, y + 0.6, x, y + 4, x - 3, y + 0.6]).fill(w);
+  } else if (archetype === 'trade') {
+    g.circle(x, y, 3.6).fill(w);
+    g.circle(x, y, 1.5).fill(BADGE_COLOUR.trade);
+  } else {
+    g.moveTo(x, y + 3.8)
+      .lineTo(x, y - 3.4)
+      .stroke({ color: w, width: 1 });
+    g.ellipse(x - 1.7, y - 0.6, 1, 1.9).fill(w);
+    g.ellipse(x + 1.7, y - 0.6, 1, 1.9).fill(w);
+    g.ellipse(x, y - 3.3, 1, 1.8).fill(w);
+  }
+}
+
+function drawStructureBody(
+  g: Graphics,
+  kind: StructureKind,
+  archetype: Archetype | undefined,
+  colour: number,
+): void {
   // soft ground shadow, then a little patch of lighter ground to ground the building
   g.ellipse(2.5, 9, 19, 7).fill({ color: 0x000000, alpha: 0.14 });
   g.ellipse(2, 8, 15, 5.4).fill({ color: 0x000000, alpha: 0.2 });

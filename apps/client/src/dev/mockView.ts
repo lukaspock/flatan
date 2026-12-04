@@ -146,18 +146,18 @@ export function makeMockView(opts: MockOptions = {}): PlayerView {
     // one of every level and archetype across the three players (a gallery for the board art)
     const sets: Array<Array<[StructureKind, Archetype | undefined]>> = [
       [
-        ['capital', 'port'],
+        ['settlement', undefined],
         ['city', 'fortress'],
         ['village', 'trade'],
       ],
       [
-        ['city', 'port'],
+        ['capital', 'port'],
         ['village', 'gathering'],
-        ['settlement', undefined],
+        ['city', 'gathering'],
       ],
       [
         ['village', 'fortress'],
-        ['city', 'gathering'],
+        ['city', 'port'],
         ['village', 'port'],
       ],
     ];

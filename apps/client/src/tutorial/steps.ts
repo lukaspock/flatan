@@ -242,6 +242,12 @@ export const STEPS: readonly Step[] = [
 
   // 8. city (keeps the port), harbour trade, first ship
   {
+    id: 'archetypes',
+    kind: 'explain',
+    anchor: ['.structure-panel', '.actionbar'],
+    focus: ({ layout }) => layout.beacon,
+  },
+  {
     id: 'city',
     kind: 'do',
     anchor: ['.structure-panel', '.actionbar'],

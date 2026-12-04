@@ -1747,3 +1747,119 @@ button:disabled {
     animation: none;
   }
 }
+
+/* ---- robber hint ---- */
+.robber-banner {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: grid;
+  gap: 0.15rem;
+  max-width: min(32rem, calc(100% - 1rem));
+  padding: 0.6rem 1rem;
+  text-align: center;
+  color: #fff;
+  background: rgba(20, 17, 13, 0.92);
+  border: 2px solid #e0a63c;
+  border-radius: 0.7rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  animation: fx-drop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.robber-banner strong {
+  font-size: 1.1rem;
+  color: #f2c14e;
+}
+
+/* ---- building ladder and archetype cards ---- */
+.ladder-box {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0.5rem;
+}
+.ladder {
+  list-style: none;
+  display: flex;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+}
+.ladder li {
+  flex: 1;
+  padding: 0.2rem 0.1rem;
+  font-size: 0.72rem;
+  text-align: center;
+  border-radius: 0.4rem;
+  background: rgba(0, 0, 0, 0.07);
+  color: var(--muted);
+}
+.ladder li.is-past {
+  background: rgba(106, 168, 79, 0.25);
+}
+.ladder li.is-now {
+  background: #e0a63c;
+  color: #1d1a16;
+  font-weight: 700;
+}
+.ladder-box p {
+  margin: 0;
+}
+.arch-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+.arch-card {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.6rem;
+}
+.arch-card .arch-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.arch-card .cost-line {
+  margin-top: 0.1rem;
+}
+.role-line {
+  display: block;
+}
+.structure-tip {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 6;
+  max-width: 18rem;
+  padding: 0.5rem 0.7rem;
+  color: #fff;
+  background: rgba(20, 17, 13, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.6rem;
+  pointer-events: none;
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.82rem;
+}
+
+.upgrade-button {
+  width: 100%;
+  grid-template-columns: 1fr auto;
+}
+.arch-cards-big {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  margin: 0.6rem 0;
+}
+.arch-cards-big .arch-card {
+  padding: 0.8rem;
+}
+.arch-cards-big .arch-icon {
+  font-size: 2rem;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -55,7 +55,7 @@ describe('placing mode', () => {
     setup(mockView());
     useGame.setState({
       selection: { kind: 'hex', id: '0,0' },
-      pending: { kind: 'city' },
+      pending: { kind: 'settlement' },
       drawer: 'trade',
     });
     useGame.getState().cancel();
