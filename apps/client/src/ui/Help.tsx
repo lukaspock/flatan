@@ -1,5 +1,6 @@
 // Help for players: the Help menu (starts the interactive tutorial), a rules cheat sheet whose
 // numbers are generated from config/balance.json, and the buttons that open them.
+import { RES_EMOJI } from './emoji';
 import { LAND_UNITS, RESOURCES, SHIP_UNITS, balance, type Bag, type UnitType } from '@catan/shared';
 import { useState } from 'react';
 import { useHelp } from '../store/help';
@@ -69,7 +70,9 @@ function CostsTable() {
       <p className="small">
         {t('rules.bank', { bank: balance.bankRatio, port: balance.portRatio })}
       </p>
-      <p className="small muted">{RESOURCES.map((r) => t(`res.${r}`)).join(' · ')}</p>
+      <p className="small muted">
+        {RESOURCES.map((r) => `${RES_EMOJI[r]} ${t(`res.${r}`)}`).join(' · ')}
+      </p>
     </>
   );
 }

@@ -2,8 +2,8 @@
 // Layers (bottom to top): parchment, terrain, fog, roads, ghosts, structures, robber, stacks,
 // labels, overlay (hints, hover, selection).
 import { Application, Container, Graphics, Sprite, Text, TilingSprite } from 'pixi.js';
-import { balance, parseHexId } from '@catan/shared';
-import type { PlayerView, UnitType } from '@catan/shared';
+import { balance, edgesOfHex, hexesOfEdge, parseHexId } from '@catan/shared';
+import type { EdgeId, PlayerView, UnitType } from '@catan/shared';
 import { buildTextures, destroyTextures, foamContext, landMask, SEA_VARIANTS } from './art';
 import type { BoardTextures } from './art';
 import {
@@ -103,6 +103,8 @@ export class BoardRenderer {
   private terrainLayer = new Container();
   private fogLayer = new Container();
   private roadOutlineLayer = new Container();
+  /** Coloured coastline around every player's home island (so fog never hides who owns what). */
+  private islandLayer = new Graphics();
   private roadLayer = new Container();
   private ghostLayer = new Container();
   private structureLayer = new Container();
@@ -223,6 +225,7 @@ export class BoardRenderer {
       this.parchment,
       this.terrainLayer,
       this.fogLayer,
+      this.islandLayer,
       this.roadOutlineLayer,
       this.roadLayer,
       this.ghostLayer,
@@ -295,6 +298,35 @@ export class BoardRenderer {
     const id = this.capitalId();
     if (id) this.focusOn(id, { animate: options.animate, zoom: Math.max(this.camera.zoom, 1) });
     else this.fitExplored();
+  }
+
+  /** Outline each player's home island in their colour, along the coast of what is explored. */
+  private drawHomeIslands(view: PlayerView): void {
+    const g = this.islandLayer;
+    g.clear();
+    for (const p of view.players) {
+      if (p.homeIsland === undefined) continue;
+      const colour = parseColour(p.colour);
+      const edges: EdgeId[] = [];
+      for (const [id, hex] of Object.entries(view.explored)) {
+        if (hex.island !== p.homeIsland || hex.terrain === 'sea') continue;
+        for (const e of edgesOfHex(id)) {
+          const other = hexesOfEdge(e).find((h) => h !== id);
+          const o = other ? view.explored[other] : undefined;
+          if (!o || o.island !== p.homeIsland) edges.push(e);
+        }
+      }
+      for (const e of edges) {
+        const { a, b } = edgeSegment(e);
+        g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+      }
+      g.stroke({ color: 0xffffff, width: 7, alpha: 0.55, cap: 'round', join: 'round' });
+      for (const e of edges) {
+        const { a, b } = edgeSegment(e);
+        g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+      }
+      g.stroke({ color: colour, width: 4, alpha: 0.95, cap: 'round', join: 'round' });
+    }
   }
 
   zoomBy(factor: number): void {
@@ -387,6 +419,7 @@ export class BoardRenderer {
     }
     this.prune(this.tiles, hexWanted);
     this.prune(this.fogTiles, fogWanted);
+    this.drawHomeIslands(view);
 
     // --- roads
     const roadWanted = new Set<string>();

@@ -1,4 +1,5 @@
 // Pure helpers that turn a PlayerView into the facts the UI needs. No React, no network.
+import { RES_EMOJI } from './emoji';
 import {
   LAND_UNITS,
   RESOURCES,
@@ -66,11 +67,13 @@ export function acceptCommand(view: PlayerView): Command {
 export const affordable = (view: PlayerView, cost: Bag) => bagHas(view.hand, cost);
 
 export function describeBag(bag: Bag): string {
-  const parts = RESOURCES.filter((r) => (bag[r] ?? 0) > 0).map((r) => `${bag[r]} ${resName(r)}`);
+  const parts = RESOURCES.filter((r) => (bag[r] ?? 0) > 0).map((r) => `${bag[r]} ${resLabel(r)}`);
   return parts.length > 0 ? parts.join(', ') : t('menu.free');
 }
 
 export const resName = (r: Res) => t(`res.${r}`);
+/** Name with its emoji in front, for lists and menus (aria labels keep the plain name). */
+export const resLabel = (r: Res) => `${RES_EMOJI[r]} ${resName(r)}`;
 export const unitName = (u: UnitType) => t(`unit.${u}`);
 
 /** Players (other than me) who own a structure on one of the hex's corners. */

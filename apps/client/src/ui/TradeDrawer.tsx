@@ -10,6 +10,7 @@ import {
   bankRatioFor,
   describeBag,
   playerById,
+  resLabel,
   resName,
 } from './derive';
 import { Marker } from './Marker';
@@ -79,7 +80,7 @@ function ResourceSelect({
       <select value={value} onChange={(e) => onChange(e.target.value as Res)}>
         {RESOURCES.map((r) => (
           <option key={r} value={r}>
-            {resName(r)}
+            {resLabel(r)}
           </option>
         ))}
       </select>
@@ -122,7 +123,7 @@ function BankTab() {
         </label>
       </div>
       <p>
-        {pay} {resName(give)} {'→'} {times} {resName(get)}
+        {pay} {resLabel(give)} {'→'} {times} {resLabel(get)}
       </p>
       {problem && <p className="hint">{problem}</p>}
       <button
@@ -148,7 +149,7 @@ function Stepper({ bag, onChange, max }: { bag: Bag; onChange: (b: Bag) => void;
     <ul className="stepper">
       {RESOURCES.map((r) => (
         <li key={r}>
-          <span>{resName(r)}</span>
+          <span>{resLabel(r)}</span>
           <button aria-label={`${resName(r)} -`} onClick={() => step(r, -1)}>
             -
           </button>

@@ -240,7 +240,7 @@ describe('log filtering', () => {
     const view = buildView(s, 'a');
     expect(view.players[1]).toMatchObject({ id: 'b', vp: 2, cardCount: 4 });
     expect(Object.keys(view.players[1]!).sort()).toEqual(
-      ['cardCount', 'colour', 'connected', 'id', 'idle', 'name', 'vp'].sort(),
+      ['cardCount', 'colour', 'connected', 'homeIsland', 'id', 'idle', 'name', 'vp'].sort(),
     );
   });
 });

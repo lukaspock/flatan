@@ -14,12 +14,18 @@ export function HandBar() {
     <footer className="handbar" aria-label={t('hand.title')}>
       <ul className="hand">
         {RESOURCES.map((r) => (
-          <li key={r} className={`res res-${r} ${(view.hand[r] ?? 0) === 0 ? 'zero' : ''}`}>
-            <span className="res-emoji" aria-hidden>
-              {RES_EMOJI[r]}
-            </span>
+          <li
+            key={r}
+            className={`res res-${r} ${(view.hand[r] ?? 0) === 0 ? 'zero' : ''} stack-${Math.min(
+              3,
+              Math.max(0, (view.hand[r] ?? 0) - 1),
+            )}`}
+          >
             <span className="res-count" data-testid={`hand-${r}`}>
               {view.hand[r] ?? 0}
+            </span>
+            <span className="res-emoji" aria-hidden>
+              {RES_EMOJI[r]}
             </span>
             <span className="res-name">{resName(r)}</span>
           </li>

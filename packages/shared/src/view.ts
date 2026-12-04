@@ -28,6 +28,8 @@ export interface ViewHex {
   r: number;
   terrain: Terrain;
   number?: number;
+  /** Island index (a player's home island is `PublicPlayer.homeIsland`). -1 for sea. */
+  island?: number;
   /** true = currently inside a vision radius (live). false = remembered (draw dimmed). */
   visible: boolean;
 }
@@ -63,6 +65,8 @@ export interface PublicPlayer {
   vp: number;
   /** Number of cards in hand. Never the breakdown (Plan 7.4). */
   cardCount: number;
+  /** Index of this player's starting island (public, so everybody can tell whose island is whose). */
+  homeIsland?: number;
   /** True once the player has lost every structure and unit (public: the game announces it). */
   eliminated?: boolean;
 }

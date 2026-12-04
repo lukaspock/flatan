@@ -102,6 +102,7 @@ describe('no leaks (fuzz)', () => {
             'cardCount',
             'colour',
             'connected',
+            'homeIsland',
             'id',
             'idle',
             'name',

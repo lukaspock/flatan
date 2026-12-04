@@ -357,15 +357,16 @@ function assignTerrain(rng: Rng, islands: Island[]): Map<HexId, Terrain> {
       counts[r]++;
       list.push(r);
     };
-    // Neutral islands lean towards one "theme" resource, which makes them worth a voyage.
-    const theme = RESOURCES[nextInt(rng, RESOURCES.length)] as Res;
+    // Home islands carry every resource once and are then filled evenly; neutral islands are
+    // purely random (some have no wood at all, which is what makes them worth a voyage).
     if (isl.home) RESOURCES.forEach(add);
     while (list.length < n) {
-      const options = RESOURCES.map((r) => ({
-        r,
-        weight: (1 / (1 + 0.6 * counts[r])) * (!isl.home && r === theme ? 2.5 : 1),
-      }));
-      add((weightedPick(rng, options) as { r: Res }).r);
+      if (isl.home) {
+        const options = RESOURCES.map((r) => ({ r, weight: 1 / (1 + 0.6 * counts[r]) }));
+        add((weightedPick(rng, options) as { r: Res }).r);
+      } else {
+        add(RESOURCES[nextInt(rng, RESOURCES.length)] as Res);
+      }
     }
     const chance = isl.home ? HOME_DESERT_CHANCE : NEUTRAL_DESERT_CHANCE;
     if (n >= 5 && nextFloat(rng) < chance) {

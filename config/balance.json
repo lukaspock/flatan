@@ -64,8 +64,8 @@
       { "maxPlayers": 8, "radius": 15 }
     ],
     "minSeaGap": 3,
-    "homeIslandHexes": [10, 14],
-    "neutralIslandHexes": [4, 12],
+    "homeIslandHexes": [12, 16],
+    "neutralIslandHexes": [3, 8],
     "neutralIslandsPerPlayer": 1.5
   }
 }

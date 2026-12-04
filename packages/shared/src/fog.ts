@@ -61,6 +61,7 @@ export function buildView(state: GameState, playerId: PlayerId): PlayerView {
       q: hex.q,
       r: hex.r,
       terrain: hex.terrain,
+      island: hex.island,
       ...(hex.number !== undefined ? { number: hex.number } : {}),
       visible: visible.has(id),
     };
@@ -113,6 +114,7 @@ export function buildView(state: GameState, playerId: PlayerId): PlayerView {
       idle: p.idle,
       vp: victoryPoints(state, p.id),
       cardCount: bagTotal(p.hand),
+      homeIsland: p.homeIsland,
       ...(p.eliminated ? { eliminated: true } : {}),
     })),
     turn: {
