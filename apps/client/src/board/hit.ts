@@ -2,7 +2,7 @@
 // stacks, highlighted (hint) targets, pieces, any known vertex / edge, explored hex.
 import { hexId } from '@catan/shared';
 import type { Point } from '@catan/shared';
-import { HEX_SIZE, distance, hexAt, nearestEdge, nearestVertex } from './geometry';
+import { HEX_SIZE, distance, hexAt, hexIdsOf, nearestEdge, nearestVertex } from './geometry';
 import type { BoardSelection } from './types';
 import { isKnownPlace, hexKnowledge } from './visibility';
 import type { ExploredMap } from './visibility';
@@ -23,6 +23,8 @@ export interface HitContext {
   hintEdges: ReadonlySet<string>;
   hintHexes: ReadonlySet<string>;
   hintStacks: ReadonlySet<string>;
+  /** Explored non-sea hexes. When given, plain vertices / edges are only hoverable next to land. */
+  landHexes?: ReadonlySet<string>;
 }
 
 /** Click radius in world units; grows when zoomed out so targets stay at least ~14 screen px wide. */
@@ -57,8 +59,12 @@ export function hitTest(p: Point, ctx: HitContext): BoardSelection | null {
   // 3. pieces and known places
   if (ctx.structureVertices.has(nv.id) && nv.dist <= vR) return { kind: 'vertex', id: nv.id };
   if (ctx.roadEdges.has(ne.id) && ne.dist <= eR) return { kind: 'edge', id: ne.id };
-  if (nv.dist <= vR && isKnownPlace(ctx.explored, nv.id)) return { kind: 'vertex', id: nv.id };
-  if (ne.dist <= eR && isKnownPlace(ctx.explored, ne.id)) return { kind: 'edge', id: ne.id };
+  const touchesLand = (id: string) =>
+    !ctx.landHexes || hexIdsOf(id).some((hx) => ctx.landHexes?.has(hx));
+  if (nv.dist <= vR && isKnownPlace(ctx.explored, nv.id) && touchesLand(nv.id))
+    return { kind: 'vertex', id: nv.id };
+  if (ne.dist <= eR && isKnownPlace(ctx.explored, ne.id) && touchesLand(ne.id))
+    return { kind: 'edge', id: ne.id };
 
   // 4. hexes (hinted hexes may also be unexplored, e.g. scouting targets)
   const id = hexId(hexAt(p));

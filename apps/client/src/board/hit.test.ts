@@ -60,4 +60,11 @@ describe('hit testing', () => {
     expect(hitRadius(0.2, 14, 14)).toBeGreaterThan(14);
     expect(hitRadius(0.01, 14, 14)).toBeLessThanOrEqual(24);
   });
+
+  it('ignores plain vertices and edges that only touch sea', () => {
+    const e = edgeId({ q: 0, r: 0 }, { q: 1, r: 0 });
+    const m = edgeSegment(e).mid;
+    expect(hitTest(m, ctx({ landHexes: new Set() }))?.kind).toBe('hex');
+    expect(hitTest(m, ctx({ landHexes: new Set(['0,0']) }))).toEqual({ kind: 'edge', id: e });
+  });
 });

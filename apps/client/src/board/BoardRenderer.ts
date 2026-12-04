@@ -379,8 +379,10 @@ export class BoardRenderer {
     // --- terrain + fog: only hexes present in view.explored are drawn at all
     const hexWanted = new Set<string>();
     const fogWanted = new Set<string>();
+    const landHexes = new Set<string>();
     for (const [id, hex] of Object.entries(view.explored)) {
       hexWanted.add(id);
+      if (hex.terrain !== 'sea') landHexes.add(id);
       const p = hexPos(id);
       let foam = 0;
       if (hex.terrain === 'sea') {
@@ -608,6 +610,7 @@ export class BoardRenderer {
 
     // --- hit-test context and cull list
     this.hit.explored = view.explored;
+    this.hit.landHexes = landHexes;
     this.hit.stacks = stackPoints;
     this.hit.structureVertices = new Set(Object.keys(view.structures));
     this.hit.roadEdges = new Set(Object.keys(view.roads));
