@@ -14,6 +14,7 @@ import {
   type UpgradeKind,
 } from './structures';
 import { HoverTip } from './HoverTip';
+import { InfoTip } from './InfoTip';
 import { t } from './text';
 import { UnitIcon } from './UnitIcon';
 
@@ -60,27 +61,36 @@ const statLine = (unit: UnitType) => {
 
 function Upgrades({ view, vertex }: { view: PlayerView; vertex: VertexId }) {
   const { send, inFlight } = useGame();
+  const rows = upgradeRows(view, vertex);
   return (
     <div className="menu-group">
-      <h3>{t('menu.upgrade')}</h3>
+      <h3 className="with-info">
+        {t('menu.upgrade')}
+        <InfoTip>
+          {rows.map((row) => (
+            <span key={row.kind} className="tip-line">
+              <strong>{t(`menu.${row.kind}`)}:</strong> {row.perk}
+              {!row.done && row.reason ? ` ${row.reason}` : ''}
+            </span>
+          ))}
+        </InfoTip>
+      </h3>
       <ul className="rows">
-        {upgradeRows(view, vertex).map((row) => (
+        {rows.map((row) => (
           <li key={row.kind} className={row.done ? 'row-done' : ''}>
-            <HoverTip text={!row.done && row.reason ? `${row.perk} ${row.reason}` : row.perk}>
-              <button
-                className="menu-entry"
-                disabled={!row.enabled || inFlight > 0}
-                onClick={() => void send({ type: UPGRADE_COMMAND[row.kind], vertex })}
-              >
-                <span>
-                  {row.done ? '✓ ' : ''}
-                  {t(`menu.${row.kind}`)}
-                </span>
-                <span className="muted small">
-                  {row.done ? t('upgrade.done') : describeBag(row.cost)}
-                </span>
-              </button>
-            </HoverTip>
+            <button
+              className="menu-entry"
+              disabled={!row.enabled || inFlight > 0}
+              onClick={() => void send({ type: UPGRADE_COMMAND[row.kind], vertex })}
+            >
+              <span>
+                {row.done ? '✓ ' : ''}
+                {t(`menu.${row.kind}`)}
+              </span>
+              <span className="muted small">
+                {row.done ? t('upgrade.done') : describeBag(row.cost)}
+              </span>
+            </button>
           </li>
         ))}
       </ul>
