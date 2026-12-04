@@ -81,7 +81,7 @@ describe('fog: error text never reveals unexplored or hidden spots', () => {
   });
 
   it('does not say "already a building" about a hidden neighbour, but still explains visible spots', () => {
-    const { game, ids } = started();
+    const { game, ids } = started({ randomSeed: () => seedForRoll(8) });
     const [ann] = ids as [string];
     game.handleCommand(ann, { type: 'turn:roll' });
     const layout = smallGameLayout(3);
