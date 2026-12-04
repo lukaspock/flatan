@@ -4,7 +4,14 @@ import { PLAYER_COLOURS } from '../constants';
 import { edgeBetween, hexCorners, hexesWithin, neighbourVertices, hexId } from '../coords';
 import { nextInt, makeRng, pick, type Rng } from '../rng';
 import { DEFAULT_SETTINGS } from '../protocol';
-import type { GameState, Hex, HexId, Terrain, VertexId } from '../types';
+import {
+  DEV_CARD_KINDS,
+  type GameState,
+  type Hex,
+  type HexId,
+  type Terrain,
+  type VertexId,
+} from '../types';
 
 export const TERRAINS: Terrain[] = ['wood', 'brick', 'wool', 'grain', 'ore', 'desert', 'sea'];
 
@@ -81,6 +88,10 @@ export function randomState(seed: number, fog = true): GameState {
   state.players.forEach((p, i) => {
     p.homeIsland = i % 3;
     p.hand = { wood: nextInt(rng, 4), ore: nextInt(rng, 4), grain: 1 + nextInt(rng, 3) };
+    p.devCards = Array.from({ length: nextInt(rng, 3) }, () => ({
+      kind: pick(rng, DEV_CARD_KINDS),
+      boughtTurn: nextInt(rng, 4),
+    }));
   });
   const vertices = [
     ...new Set(

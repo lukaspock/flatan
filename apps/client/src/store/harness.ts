@@ -39,6 +39,7 @@ function buildWarView(opts: { players: number; phase: TurnPhase; over: boolean }
     idle: false,
     vp: 3,
     cardCount: 5,
+    devCardCount: 0,
   }));
   const logLine = (id: number, kind: string, text: string, actor?: string) => ({
     id,
@@ -62,6 +63,9 @@ function buildWarView(opts: { players: number; phase: TurnPhase; over: boolean }
     },
     winner: opts.over ? 'p2' : undefined,
     hand: { wood: 6, brick: 4, wool: 5, grain: 4, ore: 5 },
+    devCards: [],
+    hiddenVp: 0,
+    devDeckCount: 29,
     tradeOffer: { from: 'p2', give: { ore: 1 }, get: { wood: 1 }, id: 1 },
     log: [
       logLine(1, 'roll', 'Bo rolled 7.'),
@@ -107,6 +111,7 @@ export function buildMockView(opts: {
     idle: i === 3,
     vp: 2 + (i % 4),
     cardCount: 3 + i * 2,
+    devCardCount: 0,
   }));
   const setup = opts.phase === 'setup';
   return {
@@ -125,6 +130,9 @@ export function buildMockView(opts: {
     setup: setup ? { activePlayer: 'p0', sub: 'settlement' } : undefined,
     winner: opts.over ? 'p1' : undefined,
     hand: { wood: 3, brick: 2, wool: 1, grain: 2, ore: 0 },
+    devCards: [],
+    hiddenVp: 0,
+    devDeckCount: 29,
     explored,
     robber: '0,0',
     structures: {
@@ -161,6 +169,9 @@ export function harnessSeed(): { room: RoomInfo; view: PlayerView } | null {
     view = {
       ...view,
       hand: { wood: 4, brick: 3, wool: 2, grain: 2, ore: 2 },
+      devCards: [],
+      hiddenVp: 0,
+      devDeckCount: 29,
       turn: { ...view.turn, phase: 'robber', lastRoll: { dice: [3, 4], total: 7 } },
       pendingDiscards: { [view.me]: 6, p1: 4 },
     };

@@ -77,6 +77,38 @@ export interface Road {
   owner: PlayerId;
 }
 
+// ---------- Development cards ----------
+
+/**
+ * Classic cards (knight, victoryPoint, roadBuilding, yearOfPlenty, monopoly) and cards that use
+ * the new game elements: scoutParty (reveals hexes), levy (free unit), seaChart (ship movement).
+ */
+export type DevCardKind =
+  | 'knight'
+  | 'victoryPoint'
+  | 'roadBuilding'
+  | 'yearOfPlenty'
+  | 'monopoly'
+  | 'scoutParty'
+  | 'levy'
+  | 'seaChart';
+export const DEV_CARD_KINDS: readonly DevCardKind[] = [
+  'knight',
+  'victoryPoint',
+  'roadBuilding',
+  'yearOfPlenty',
+  'monopoly',
+  'scoutParty',
+  'levy',
+  'seaChart',
+];
+
+/** A card in a player's hand. A card bought in turn n cannot be played before turn n+1 starts. */
+export interface DevCard {
+  kind: DevCardKind;
+  boughtTurn: number;
+}
+
 // ---------- Players and settings ----------
 
 export interface PlayerState {
@@ -89,6 +121,10 @@ export interface PlayerState {
   homeIsland: number;
   /** Set by rules/units when the player has no structures and no units left (Plan 8.8). */
   eliminated?: boolean;
+  /** Secret development cards (never sent to other players: see view.ts). */
+  devCards?: DevCard[];
+  /** How many development cards this player played in turn `turn` (turn.n). */
+  devPlayed?: { turn: number; count: number };
 }
 
 /** Game settings (no password: that is a room concern, see protocol.ts). */
@@ -214,6 +250,11 @@ export interface GameState {
   winner?: PlayerId;
   /** Holder of the Largest Army bonus (rules/units/army.ts keeps it up to date). */
   largestArmy?: PlayerId;
+  /**
+   * Development cards still in the deck (secret). Absent in old saves and new games: it then
+   * counts as the full deck from config (rules/devcards.ts deckOf).
+   */
+  devDeck?: Partial<Record<DevCardKind, number>>;
   /** Counter for unique stack ids (rules/units/stacks.ts). */
   stackSeq?: number;
 }

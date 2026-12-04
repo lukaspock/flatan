@@ -8,6 +8,7 @@ import { makeRng } from '../rng';
 import type { GameState, LogEntry, PlayerId } from '../types';
 import { handlers as build } from './build';
 import { handlers as combat } from './combat';
+import { handlers as devcards } from './devcards';
 import { handlers as move } from './move';
 import { handlers as production } from './production';
 import { handlers as recruit } from './recruit';
@@ -24,7 +25,14 @@ import { fail, type HandlerMap, type Result } from './types';
 
 export * from './types';
 export { legalActions, type LegalAction, type Selection } from './legal';
-export { victoryPoints } from './victory';
+export { victoryPoints, totalVictoryPoints } from './victory';
+export {
+  DEV_CARD_NAMES,
+  cardPlayProblem,
+  deckSize,
+  hiddenVictoryPoints,
+  playedThisTurn,
+} from './devcards';
 export { bestDiscard, discardOwed, randomDiscard } from './robber';
 import './units/legalUnits'; // registers the land-warfare legal-action providers
 import './ships/legalShips'; // registers the ship legal-action providers
@@ -45,6 +53,7 @@ const MODULES: Record<string, HandlerMap> = {
   ships,
   routes,
   resign,
+  devcards,
 };
 
 /** Merge handler maps; two modules claiming the same command is a programming error. */

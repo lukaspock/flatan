@@ -108,6 +108,33 @@ const unload = z.object({
 });
 const colonize = z.object({ type: z.literal('colonize'), transportId: id });
 
+// Development cards. card:play carries the choices of whichever card is played; the rules check
+// that the right ones are present (knight: hex+victim, roadBuilding: edges, yearOfPlenty:
+// resources, monopoly: resource, scoutParty: hex, levy: vertex+unit, seaChart: nothing).
+const resSchema = z.enum(['wood', 'brick', 'wool', 'grain', 'ore']);
+const devKindSchema = z.enum([
+  'knight',
+  'victoryPoint',
+  'roadBuilding',
+  'yearOfPlenty',
+  'monopoly',
+  'scoutParty',
+  'levy',
+  'seaChart',
+]);
+const cardBuy = z.object({ type: z.literal('card:buy') });
+const cardPlay = z.object({
+  type: z.literal('card:play'),
+  card: devKindSchema,
+  hex: id.optional(),
+  victim: id.optional(),
+  edges: z.array(id).min(1).max(2).optional(),
+  resources: z.array(resSchema).min(1).max(2).optional(),
+  resource: resSchema.optional(),
+  vertex: id.optional(),
+  unit: unitTypeSchema.optional(),
+});
+
 // Trade
 const tradeBank = z.object({ type: z.literal('trade:bank'), give: bagSchema, get: bagSchema });
 const tradeOffer = z.object({
@@ -152,6 +179,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   load,
   unload,
   colonize,
+  cardBuy,
+  cardPlay,
   tradeBank,
   tradeOffer,
   tradeAccept,

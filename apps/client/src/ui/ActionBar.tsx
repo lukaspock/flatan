@@ -4,6 +4,7 @@ import type { LegalAction } from '@catan/shared';
 import { useGame, pendingWhat } from '../store/game';
 import { useSession } from '../store/session';
 import { BuildMenu } from './BuildMenu';
+import { DevCards } from './DevCards';
 import { InfoTip } from './InfoTip';
 import {
   actionsFor,
@@ -136,6 +137,8 @@ export function ActionBar() {
       )}
 
       {!setupStep && !robber && selection?.kind !== 'stack' && <BuildMenu />}
+
+      {!setupStep && !robber && !view.winner && <DevCards />}
 
       {!setupStep && !view.winner && (
         <button

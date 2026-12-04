@@ -2,6 +2,7 @@
 // and connection / idle badges.
 import { useSession } from '../store/session';
 import { Marker } from './Marker';
+import { dt } from './devText';
 import { t } from './text';
 
 export function Scoreboard() {
@@ -34,6 +35,9 @@ export function Scoreboard() {
               <span className="score-stats">
                 <strong>{t('score.vp', { vp: p.vp })}</strong>
                 <span className="muted small">{t('score.cards', { n: p.cardCount })}</span>
+                {(p.devCardCount ?? 0) > 0 && (
+                  <span className="muted small">{dt('dev.count', { n: p.devCardCount })}</span>
+                )}
               </span>
             </li>
           );

@@ -102,12 +102,30 @@ describe('no leaks (fuzz)', () => {
             'cardCount',
             'colour',
             'connected',
+            'devCardCount',
             'homeIsland',
             'id',
             'idle',
             'name',
             'vp',
           ]);
+        }
+
+        // development cards: my own list only (no turn numbers), others as a count
+        expect(view.devCards.map((c) => c.kind)).toEqual((p.devCards ?? []).map((c) => c.kind));
+        expect(json).not.toContain('boughtTurn');
+        for (const q of view.players) {
+          const real = state.players.find((x) => x.id === q.id)!;
+          expect(q.devCardCount).toBe((real.devCards ?? []).length);
+        }
+        if (state.players.length > 1) {
+          for (const other of state.players.filter((o) => o.id !== p.id)) {
+            for (const c of other.devCards ?? []) {
+              if (!(p.devCards ?? []).some((m) => m.kind === c.kind)) {
+                expect(json).not.toContain(`"${c.kind}"`);
+              }
+            }
+          }
         }
 
         // log: only public, own or seen-at-the-time entries

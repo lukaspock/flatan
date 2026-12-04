@@ -6,7 +6,16 @@
 // structures (settlement 3, city 5, castle +4). Recruits arrive with 0 movement points: they can
 // act from your next turn on. Ship types are passed to the ships module (units/hooks.ts).
 import { bagHas, bagSub } from '../bag';
-import type { Bag, GameEvent, LandUnit, Stack, StructureKind } from '../types';
+import type {
+  Bag,
+  GameEvent,
+  GameState,
+  LandUnit,
+  PlayerId,
+  Stack,
+  StructureKind,
+  UnitType,
+} from '../types';
 import { RESOURCES } from '../types';
 import { isValidVertex } from './boardQueries';
 import { cloneState, getPlayer, missingText, playerName, requireMainPhase } from './guards';
@@ -21,7 +30,7 @@ import {
   supplyUsed,
   unitName,
 } from './units/stacks';
-import { defineHandler, fail, ok, type HandlerMap } from './types';
+import { defineHandler, fail, ok, type HandlerMap, type Result, type RuleContext } from './types';
 
 const BASIC: readonly LandUnit[] = ['scout', 'infantry', 'archer'];
 const ADVANCED: readonly LandUnit[] = ['cavalry', 'siege'];
@@ -42,7 +51,24 @@ export const handlers: HandlerMap = {
     const err = requireMainPhase(state, playerId);
     if (err) return fail(err);
     if (isShipType(cmd.unit)) return shipHooks.recruit(state, playerId, cmd, ctx);
+    return recruitLand(state, playerId, cmd, ctx, false);
+  }),
+};
 
+/**
+ * Recruit land units at one of the player's buildings. `free` skips the resource cost (the
+ * Levy development card); the supply cap and the city rule still apply. The caller has checked
+ * whose turn it is.
+ */
+export function recruitLand(
+  state: GameState,
+  playerId: PlayerId,
+  cmd: { vertex: string; unit: UnitType; count?: number },
+  ctx: Pick<RuleContext, 'config'>,
+  free: boolean,
+  what = 'recruited',
+): Result {
+  {
     const unit = cmd.unit as LandUnit;
     const count = cmd.count ?? 1;
     if (!Number.isInteger(count) || count < 1) return fail('Pick at least one unit.');
@@ -55,7 +81,7 @@ export const handlers: HandlerMap = {
     }
 
     const me = getPlayer(state, playerId);
-    const cost = scaled(ctx.config.costs[unit], count);
+    const cost = free ? {} : scaled(ctx.config.costs[unit], count);
     if (!bagHas(me.hand, cost)) return fail(missingText(me.hand, cost));
 
     const supply = (ctx.config.units[unit].supply ?? 0) * count;
@@ -82,7 +108,7 @@ export const handlers: HandlerMap = {
     const events: GameEvent[] = [
       {
         kind: 'recruit',
-        text: `${playerName(next, playerId)} recruited ${describeUnits({ [unit]: count })}.`,
+        text: `${playerName(next, playerId)} ${what} ${describeUnits({ [unit]: count })}.`,
         actor: playerId,
         at: [cmd.vertex],
       },
@@ -98,8 +124,8 @@ export const handlers: HandlerMap = {
       });
     }
     return ok(next, events);
-  }),
-};
+  }
+}
 
 function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);

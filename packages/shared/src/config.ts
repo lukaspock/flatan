@@ -1,7 +1,7 @@
 // Typed view of config/balance.json. All costs, stats and map sizes come from here:
 // never hard-code balance numbers in rules code.
 import raw from '../../../config/balance.json';
-import type { Bag, LandUnit, ShipUnit } from './types';
+import type { Bag, DevCardKind, LandUnit, ShipUnit } from './types';
 
 export interface UnitStats {
   atk: number;
@@ -56,6 +56,22 @@ export interface BalanceConfig {
     unloadCost: number;
     /** Cards per active trade route at the start of the owner's turn. */
     routeIncome: number;
+  };
+  devCards: {
+    /** Price of one card from the deck. */
+    cost: Bag;
+    /** Cards of each kind in a fresh deck. scoutParty is left out when fog is off. */
+    deck: Record<DevCardKind, number>;
+    /** Cards a player may play in one turn. */
+    maxPlayPerTurn: number;
+    /** Victory points of one victoryPoint card (counted secretly until the game ends). */
+    victoryPointValue: number;
+    /** scoutParty: hexes within this distance of the chosen (explored) hex become explored. */
+    scoutRadius: number;
+    /** seaChart: extra movement points added to every own stack that contains ships. */
+    seaChartMp: number;
+    /** yearOfPlenty: resources taken from the bank. */
+    plentyCount: number;
   };
   map: {
     bySize: Array<{ maxPlayers: number; radius: number }>;

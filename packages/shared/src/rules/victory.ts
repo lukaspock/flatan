@@ -7,6 +7,7 @@
 import { balance, type BalanceConfig } from '../config';
 import type { GameState, PlayerId } from '../types';
 import { masterOfTheSeasHolder } from './ships/shipUtils';
+import { hiddenVictoryPoints } from './devcards';
 import { largestArmyHolder } from './units/army';
 import type { HandlerMap } from './types';
 
@@ -42,6 +43,15 @@ export function victoryPoints(
   return vp + extraVictoryPoints(state, playerId, config);
 }
 
+/** Public points plus the secret Victory Point cards. Used to decide the winner. */
+export function totalVictoryPoints(
+  state: GameState,
+  playerId: PlayerId,
+  config: BalanceConfig = balance,
+): number {
+  return victoryPoints(state, playerId, config) + hiddenVictoryPoints(state, playerId, config);
+}
+
 function structureCount(state: GameState, playerId: PlayerId): number {
   return Object.values(state.structures).filter((s) => s.owner === playerId).length;
 }
@@ -60,7 +70,7 @@ export function checkGameEnd(
     .map((p, seat) => ({
       id: p.id,
       seat,
-      vp: victoryPoints(state, p.id, config),
+      vp: totalVictoryPoints(state, p.id, config),
       structures: structureCount(state, p.id),
     }))
     .filter((c) => c.vp >= state.settings.vpTarget && !state.players[c.seat]?.eliminated);

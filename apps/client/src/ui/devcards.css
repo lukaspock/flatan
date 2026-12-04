@@ -1,0 +1,57 @@
+.devcards {
+  display: grid;
+  gap: 0.5rem;
+}
+.devcards .buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.dev-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dev-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 0.82rem;
+}
+.dev-card .dev-icon {
+  font-size: 1.3rem;
+  grid-row: span 2;
+}
+.dev-card .dev-name {
+  font-weight: 700;
+}
+.dev-card .dev-text {
+  grid-column: 2 / span 2;
+  font-size: 0.74rem;
+  opacity: 0.8;
+}
+.dev-card.is-vp {
+  opacity: 0.85;
+}
+.dev-form {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed currentColor;
+}
+.dev-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.dev-row button.is-on {
+  outline: 2px solid currentColor;
+}

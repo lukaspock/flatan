@@ -4,6 +4,9 @@
 import { bagTotal } from './bag';
 import { hexesOfEdge } from './coords';
 import { victoryPoints } from './rules/victory';
+import { balance } from './config';
+import { cardPlayProblem, deckSize, hiddenVictoryPoints, playedThisTurn } from './rules/devcards';
+import { myTurnForCards } from './rules/devcards';
 import type { GameState, HexId, Knowledge, PlayerId } from './types';
 import type { PlayerView, ViewHex, ViewStack } from './view';
 import { refreshKnowledge } from './fog/knowledge';
@@ -114,6 +117,7 @@ export function buildView(state: GameState, playerId: PlayerId): PlayerView {
       idle: p.idle,
       vp: victoryPoints(state, p.id),
       cardCount: bagTotal(p.hand),
+      devCardCount: (p.devCards ?? []).length,
       homeIsland: p.homeIsland,
       ...(p.eliminated ? { eliminated: true } : {}),
     })),
@@ -134,6 +138,19 @@ export function buildView(state: GameState, playerId: PlayerId): PlayerView {
     winner: state.winner,
     ...(state.pendingDiscards ? { pendingDiscards: { ...state.pendingDiscards } } : {}),
     hand: { ...me.hand },
+    devCards: (me.devCards ?? []).map((c) => {
+      const reason = myTurnForCards(state, playerId)
+        ? cardPlayProblem(
+            c,
+            state.turn.n,
+            playedThisTurn(state, playerId),
+            balance.devCards.maxPlayPerTurn,
+          )
+        : 'It is not your turn.';
+      return { kind: c.kind, playable: !reason, ...(reason ? { reason } : {}) };
+    }),
+    hiddenVp: hiddenVictoryPoints(state, playerId, balance),
+    devDeckCount: deckSize(state, balance),
     explored,
     robber: !fog || visible.has(state.robber) ? state.robber : undefined,
     structures,

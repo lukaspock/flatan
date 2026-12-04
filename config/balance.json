@@ -56,6 +56,24 @@
     "masterOfTheSeas": { "minValue": 3, "vp": 2, "warshipValue": { "frigate": 1, "galleon": 2 } }
   },
   "ships": { "stepCost": 1, "unloadCost": 1, "routeIncome": 1 },
+  "devCards": {
+    "cost": { "wool": 1, "grain": 1, "ore": 1 },
+    "deck": {
+      "knight": 8,
+      "victoryPoint": 4,
+      "roadBuilding": 2,
+      "yearOfPlenty": 2,
+      "monopoly": 2,
+      "scoutParty": 3,
+      "levy": 3,
+      "seaChart": 3
+    },
+    "maxPlayPerTurn": 1,
+    "victoryPointValue": 1,
+    "scoutRadius": 2,
+    "seaChartMp": 4,
+    "plentyCount": 2
+  },
   "map": {
     "bySize": [
       { "maxPlayers": 3, "radius": 12 },

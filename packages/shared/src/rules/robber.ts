@@ -16,7 +16,7 @@ import {
   type Res,
 } from '../types';
 import { getPlayer, playerName, requireActiveTurn, cloneState } from './guards';
-import { defineHandler, fail, ok, type HandlerMap, type RuleContext } from './types';
+import { defineHandler, fail, ok, type HandlerMap, type Result, type RuleContext } from './types';
 
 /** Every card in a hand as a flat list, e.g. {wood:2, ore:1} -> [wood, wood, ore]. */
 function cardsOf(hand: Bag): Res[] {
@@ -143,6 +143,22 @@ export const handlers: HandlerMap = {
   'robber:move': defineHandler<'robber:move'>((state, playerId, cmd, ctx) => {
     const err = requireActiveTurn(state, playerId, 'robber');
     if (err) return fail(err);
+    return moveRobber(state, playerId, cmd, ctx, 'main');
+  }),
+};
+
+/**
+ * Move the robber and steal a card. The caller has checked whose turn it is. `phaseAfter` is the
+ * phase the turn ends up in ('main' after a 7; a Knight card keeps the current phase).
+ */
+export function moveRobber(
+  state: GameState,
+  playerId: PlayerId,
+  cmd: { hex: string; victim?: string },
+  ctx: Pick<RuleContext, 'rng'>,
+  phaseAfter: GameState['turn']['phase'],
+): Result {
+  {
     const waiting = Object.keys(state.pendingDiscards ?? {});
     if (waiting.length > 0) {
       return fail(
@@ -186,7 +202,7 @@ export const handlers: HandlerMap = {
 
     const next = cloneState(state);
     next.robber = cmd.hex;
-    next.turn.phase = 'main';
+    next.turn.phase = phaseAfter;
     const thiefName = playerName(next, playerId);
     const events: GameEvent[] = [
       {
@@ -223,5 +239,5 @@ export const handlers: HandlerMap = {
       });
     }
     return ok(next, events);
-  }),
-};
+  }
+}

@@ -4,6 +4,7 @@
 // Additive-friendly: fields are grouped by feature. Add new optional fields at the end of a group.
 import type {
   Bag,
+  DevCardKind,
   DiceRoll,
   EdgeId,
   Ghost,
@@ -65,6 +66,8 @@ export interface PublicPlayer {
   vp: number;
   /** Number of cards in hand. Never the breakdown (Plan 7.4). */
   cardCount: number;
+  /** Number of development cards in hand (public, like in the classic game); never which. */
+  devCardCount: number;
   /** Index of this player's starting island (public, so everybody can tell whose island is whose). */
   homeIsland?: number;
   /** True once the player has lost every structure and unit (public: the game announces it). */
@@ -106,6 +109,12 @@ export interface PlayerView {
 
   // own private data
   hand: Bag;
+  /** My own development cards. `playable` already accounts for the turn and the play limit. */
+  devCards: Array<{ kind: DevCardKind; playable: boolean; reason?: string }>;
+  /** Secret victory points from my own Victory Point cards (not in my public `vp`). */
+  hiddenVp: number;
+  /** Cards left in the deck: a count only, never the contents. */
+  devDeckCount: number;
 
   // map knowledge (fog applied)
   explored: Record<HexId, ViewHex>;

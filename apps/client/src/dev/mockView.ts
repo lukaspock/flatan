@@ -122,6 +122,7 @@ export function makeMockView(opts: MockOptions = {}): PlayerView {
     idle: false,
     vp: 3 + i,
     cardCount: 4 + i * 2,
+    devCardCount: 0,
   }));
   const me = 'p1';
 
@@ -318,6 +319,9 @@ export function makeMockView(opts: MockOptions = {}): PlayerView {
     players,
     turn: { activePlayer: me, phase: 'main', n: 4 },
     hand: { wood: 2, brick: 1, wool: 3, grain: 1, ore: 0 },
+    devCards: [],
+    hiddenVp: 0,
+    devDeckCount: 29,
     explored,
     ...(robberHex ? { robber: robberHex } : {}),
     structures,

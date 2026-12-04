@@ -27,12 +27,39 @@ const WORDS: Array<[RegExp, string]> = [
 ];
 
 /** Resource, unit and "and" words inside a captured fragment such as "2 wood, 1 ore". */
+const CARD_DE: Record<string, string> = {
+  Knight: 'Ritter',
+  'Victory Point': 'Siegpunkt',
+  'Road Building': 'Straßenbau',
+  'Year of Plenty': 'Erfindung',
+  Monopoly: 'Monopol',
+  'Scout Party': 'Spähtrupp',
+  Levy: 'Rekrutierung',
+  'Sea Chart': 'Seekarte',
+};
+const card = (name: string): string => CARD_DE[name] ?? name;
+
 const nouns = (s: string): string => WORDS.reduce((acc, [re, de]) => acc.replace(re, de), s);
 
 type Rule = [RegExp, (m: RegExpMatchArray) => string];
 
 /** Whole sentences without parameters. */
 const EXACT: Record<string, string> = {
+  'There are no development cards left.': 'Der Kartenstapel ist leer.',
+  'Wait until everybody has discarded.': 'Warte, bis alle abgeworfen haben.',
+  'Pick a hex for the robber.': 'Wähle ein Feld für den Räuber.',
+  'Pick where the free roads go.': 'Wähle, wo die Gratis-Straßen hinkommen.',
+  'Pick two different spots.': 'Wähle zwei verschiedene Plätze.',
+  'Pick a resource.': 'Wähle einen Rohstoff.',
+  'Pick one of your buildings.': 'Wähle eines deiner Gebäude.',
+  'Pick a land unit to recruit.': 'Wähle eine Landeinheit zum Anwerben.',
+  'You have no ships to speed up.': 'Du hast keine Schiffe, die schneller fahren könnten.',
+  'Victory Point cards count by themselves.': 'Siegpunktkarten zählen von selbst.',
+  'You cannot play a card in the turn you bought it.':
+    'Eine Karte darfst du nicht in dem Zug ausspielen, in dem du sie gekauft hast.',
+  'You already played a card this turn.': 'Du hast in diesem Zug schon eine Karte ausgespielt.',
+  'You can only scout around a place you already know.':
+    'Du kannst nur um einen Ort herum auskundschaften, den du schon kennst.',
   'Roads can only be built on land.': 'Straßen können nur an Land gebaut werden.',
   'There is already a road there.': 'Dort liegt schon eine Straße.',
   'A road must connect to your own roads or buildings.':
@@ -351,6 +378,41 @@ const RULES: Rule[] = [
   [
     /^(.+?) units can only be recruited in a city\.$/,
     (m) => `${nouns(m[1] as string)} lassen sich nur in einer Stadt anwerben.`,
+  ],
+  [/^You do not have a (.+) card\.$/, (m) => `Du hast keine ${card(m[1] as string)}-Karte.`],
+  [/^Pick exactly (\d+) resources\.$/, (m) => `Wähle genau ${m[1]} Rohstoffe.`],
+  [/^(.+) bought a development card\.$/, (m) => `${m[1]} hat eine Entwicklungskarte gekauft.`],
+  [/^You drew a (.+) card\.$/, (m) => `Du hast eine ${card(m[1] as string)}-Karte gezogen.`],
+  [
+    /^(.+) played a (Knight|Victory Point|Road Building|Year of Plenty|Monopoly|Scout Party|Levy|Sea Chart) card\.$/,
+    (m) => `${m[1]} hat die Karte „${card(m[2] as string)}“ ausgespielt.`,
+  ],
+  [
+    /^(.+) built (a free road|two free roads)\.$/,
+    (m) =>
+      `${m[1]} hat ${m[2] === 'a free road' ? 'eine Gratis-Straße' : 'zwei Gratis-Straßen'} gebaut.`,
+  ],
+  [
+    /^(.+) took (.+) from the bank\.$/,
+    (m) => `${m[1]} hat sich ${nouns(m[2] as string)} von der Bank genommen.`,
+  ],
+  [
+    /^(.+) called a monopoly on (\w+) and took (\d+) cards\.$/,
+    (m) =>
+      `${m[1]} hat ein Monopol auf ${nouns(m[2] as string)} ausgerufen und ${m[3]} Karten genommen.`,
+  ],
+  [
+    /^(.+) took your (\d+) (\w+)\.$/,
+    (m) => `${m[1]} hat dir ${m[2]} ${nouns(m[3] as string)} abgenommen.`,
+  ],
+  [
+    /^Your scouts explored the area( \(nothing new\))?\.$/,
+    (m) => `Deine Späher haben die Gegend erkundet${m[1] ? ' (nichts Neues)' : ''}.`,
+  ],
+  [/^(.+) called up (.+)\.$/, (m) => `${m[1]} hat ${nouns(m[2] as string)} aufgeboten.`],
+  [
+    /^(.+)'s fleet sails faster this turn\.$/,
+    (m) => `Die Flotte von ${m[1]} fährt in diesem Zug schneller.`,
   ],
   [/^Move here \((.+) MP\)$/, (m) => `Hierher ziehen (${m[1]} BP)`],
 ];
